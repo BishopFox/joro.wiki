@@ -1,0 +1,70 @@
+# Plugins
+
+Joro supports Go plugins that extend the tool without modifying the core binary. Plugins are shared objects (`.so` on Linux, `.dylib` on macOS) loaded at startup from `~/.joro/plugins/`.
+
+## Plugin types
+
+| Type | Description |
+|------|-------------|
+| `exec_provider` | Adds an execution backend to the [[Execute]] tab (its own connect, disconnect, and command flow). |
+| `tab` | Adds a top-level navigation tab with an embedded web UI. |
+| `feature` | Adds a sub-tab within the Plugins page with an embedded web UI. |
+| `proxy_hook` | Runs inside the proxy request/response pipeline to inspect or modify traffic. |
+| `dashboard` | Replaces the default Dashboard page. Only one dashboard plugin is active at a time. |
+| `interact_provider` | Adds a callback source to the [[Interact]] tab alongside the native tokens and XSS probes. Manages its own instances (one per remote server or endpoint) and merges inbound interactions into the unified event feed. |
+
+Tab, feature, and dashboard plugins serve their UIs inside sandboxed iframes at `/plugin/{name}/`.
+
+## Installing a plugin
+
+1. Open the **Plugins** tab in the web UI.
+2. Click upload and select the built plugin file (`.so` or `.dylib`).
+3. Click **Restart Now**. The Plugins page exposes a restart button that gracefully re-executes Joro so the new plugin is picked up.
+
+After the restart you should see the plugin listed with its name, type, and status.
+
+## Managing plugins
+
+From the Plugins tab you can:
+
+- List all loaded plugins and their status.
+- Delete a plugin. A restart is required before it is fully unloaded.
+- Trigger a graceful restart at any time with **Restart Now**.
+
+## Building a plugin
+
+Plugins are ordinary Go modules that import the Joro SDK (`github.com/BishopFox/joro/sdk`) and export a `var Plugin sdk.Plugin` symbol. Working examples live in `examples/plugins/` in the [Joro repository](https://github.com/BishopFox/joro), covering each plugin type.
+
+Build and install in one step using the Joro binary:
+
+```bash
+./joro --build-plugin examples/plugins/hello-feature --install
+```
+
+Or build without installing:
+
+```bash
+./joro --build-plugin examples/plugins/hello-feature
+```
+
+This produces a `.so` or `.dylib` (depending on your OS) next to the plugin source. Use `--install` to also copy it into `~/.joro/plugins/`.
+
+You can also build a plugin manually with standard Go tooling:
+
+```bash
+cd examples/plugins/hello-feature
+go build -buildmode=plugin -o hello-feature.dylib .   # macOS
+go build -buildmode=plugin -o hello-feature.so .      # Linux
+```
+
+## Naming rules
+
+Plugin names must match `^[a-z0-9][a-z0-9_-]*$` and cannot be any of the reserved words `api`, `ws`, `ext`, or `system`. The SDK rejects anything else at load time.
+
+## Isolation
+
+Each plugin gets its own data directory under `~/.joro/plugin-data/{name}/` and its own WebSocket channel for broadcasting events back to the UI. Panics in plugin code are caught and logged so that a faulty plugin cannot bring Joro down.
+
+## State persistence
+
+Plugins can opt into saving their own state inside your named [[Settings#configurations|User or Project Configs]]. User-scoped state (API keys, personal tokens) rides with User Configs; engagement-scoped state (active sessions, instance configs, correlation IDs) rides with Project Configs. Nothing is autosaved — state is only serialized when you explicitly save a config, and only applied when you load one. State blobs for plugins you do not have installed on the current machine are preserved on save/load round-trips, so swapping configs between machines with different plugin sets will not silently drop anything.
