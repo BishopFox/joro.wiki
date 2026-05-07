@@ -1,13 +1,56 @@
 # Installation
 
-Joro ships as source. Build it once and run the resulting single binary.
+Joro is a single self-contained binary. Install a prebuilt release, or build from source.
 
-## Prerequisites
+## Install from a release
+
+Prebuilt binaries are published on the [releases page](https://github.com/BishopFox/joro/releases/latest) for Linux, macOS, and Windows on both `amd64` and `arm64`. The UI is embedded, so no Go or Node toolchain is required.
+
+Release artifacts are named `joro_<version>_<os>_<arch>.tar.gz` (Linux/macOS) or `joro_<version>_<os>_<arch>.zip` (Windows), alongside a `checksums.txt`.
+
+### Linux / macOS
+
+```bash
+VERSION=1.0.0
+TARGET=linux_amd64   # or linux_arm64, darwin_amd64, darwin_arm64
+
+curl -LO "https://github.com/BishopFox/joro/releases/download/v${VERSION}/joro_${VERSION}_${TARGET}.tar.gz"
+curl -LO "https://github.com/BishopFox/joro/releases/download/v${VERSION}/checksums.txt"
+
+# Linux: sha256sum -c   |   macOS: shasum -a 256 -c
+sha256sum --ignore-missing -c checksums.txt
+
+tar -xzf "joro_${VERSION}_${TARGET}.tar.gz"
+sudo install -m 0755 joro /usr/local/bin/joro
+```
+
+### Windows (PowerShell)
+
+```powershell
+$Version = "1.0.0"
+$Target  = "windows_amd64"   # or windows_arm64
+
+Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/v$Version/joro_${Version}_${Target}.zip" -OutFile "joro.zip"
+Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/v$Version/checksums.txt"           -OutFile "checksums.txt"
+
+# Compare against the matching line in checksums.txt
+Get-FileHash joro.zip -Algorithm SHA256
+
+Expand-Archive joro.zip -DestinationPath .
+```
+
+Skip ahead to [First run](#first-run).
+
+## Build from source
+
+Building from source is the path for contributors and for producing custom or cross-compiled binaries.
+
+### Prerequisites
 
 - Go 1.23 or newer
 - Node.js 22 or newer (includes npm)
 
-## Build from source
+### Build
 
 ```bash
 git clone https://github.com/BishopFox/joro.git
@@ -15,7 +58,7 @@ cd joro
 make build
 ```
 
-This compiles the React frontend and embeds it into the Go binary, producing `./joro` in the current directory. For the canonical build instructions and release information, see the [Joro GitHub repository](https://github.com/BishopFox/joro).
+This compiles the React frontend and embeds it into the Go binary, producing `./joro` in the current directory.
 
 Note: `go install` alone will not produce a working binary. The frontend must be built by npm before being embedded into the Go binary. Always use `make build`.
 
