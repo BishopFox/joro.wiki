@@ -35,6 +35,8 @@ From the Plugins tab you can:
 
 Plugins are ordinary Go modules that import the Joro SDK (`github.com/BishopFox/joro/sdk`) and export a `var Plugin sdk.Plugin` symbol. Working examples live in `examples/plugins/` in the [Joro repository](https://github.com/BishopFox/joro), covering each plugin type.
 
+Note: Plugins built against a release binary are not interchangeable with plugins built against a source build (`make build`). The two use different `go build` flags, and Go's `plugin` loader rejects shared objects whose flags don't match the host. Build plugins against the line you intend to run them on.
+
 Build and install in one step using the Joro binary:
 
 ```bash
@@ -67,4 +69,4 @@ Each plugin gets its own data directory under `~/.joro/plugin-data/{name}/` and 
 
 ## State persistence
 
-Plugins can opt into saving their own state inside your named [[Settings#configurations|User or Project Configs]]. User-scoped state (API keys, personal tokens) rides with User Configs; engagement-scoped state (active sessions, instance configs, correlation IDs) rides with Project Configs. Nothing is autosaved — state is only serialized when you explicitly save a config, and only applied when you load one. State blobs for plugins you do not have installed on the current machine are preserved on save/load round-trips, so swapping configs between machines with different plugin sets will not silently drop anything.
+Plugins can opt into saving their own state inside your named [User or Project Configs](Settings#configurations). User-scoped state (API keys, personal tokens) rides with User Configs; engagement-scoped state (active sessions, instance configs, correlation IDs) rides with Project Configs. Nothing is autosaved — state is only serialized when you explicitly save a config, and only applied when you load one. State blobs for plugins you do not have installed on the current machine are preserved on save/load round-trips, so swapping configs between machines with different plugin sets will not silently drop anything.

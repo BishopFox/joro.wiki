@@ -57,7 +57,7 @@ A probe is a small JavaScript payload pointed at your callback domain. Paste or 
 
 ## Interactsh plugin
 
-Interactsh support ships as an example plugin at `examples/plugins/interactsh/` in the [Joro repository](https://github.com/BishopFox/joro). The plugin reimplements the [Interactsh](https://github.com/projectdiscovery/interactsh) wire protocol using only the Go standard library, so the main Joro binary pulls in no `projectdiscovery/*` dependencies. Build and install it like any other plugin (see [[Plugins#building-a-plugin|Building a plugin]]); its configuration row appears in the Interact tab after the next restart.
+Interactsh support ships as an example plugin at `examples/plugins/interactsh/` in the [Joro repository](https://github.com/BishopFox/joro). The plugin reimplements the [Interactsh](https://github.com/projectdiscovery/interactsh) wire protocol using only the Go standard library, so the main Joro binary pulls in no `projectdiscovery/*` dependencies. Build and install it like any other plugin (see [Building a plugin](Plugins#building-a-plugin)); its configuration row appears in the Interact tab after the next restart.
 
 Useful if you do not want to stand up a host and delegate DNS yourself, or if you want a second channel for cross-checking interactions.
 
@@ -89,7 +89,7 @@ Joro polls each enabled Interactsh client every five seconds, so new interaction
 
 ### State persistence
 
-Interactsh servers — including their RSA keypairs, correlation IDs, auth tokens, and enabled state — are saved inside [[Settings#configurations|Project Configs]]. Saving a project and reloading it later resumes polling against the same correlation IDs without re-registering on the remote, so in-flight interactions still decrypt. Correlation IDs only remain useful as long as the remote server retains them (typically around 24 hours on `oast.live`).
+Interactsh servers — including their RSA keypairs, correlation IDs, auth tokens, and enabled state — are saved inside [Project Configs](Settings#configurations). Saving a project and reloading it later resumes polling against the same correlation IDs without re-registering on the remote, so in-flight interactions still decrypt. Correlation IDs only remain useful as long as the remote server retains them (typically around 24 hours on `oast.live`).
 
 ## Managing data
 
