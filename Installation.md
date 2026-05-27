@@ -14,8 +14,8 @@ Release artifacts are named `joro_<version>_<os>_<arch>.tar.gz` (Linux/macOS) or
 VERSION=1.0.0
 TARGET=linux_amd64   # or linux_arm64, darwin_amd64, darwin_arm64
 
-curl -LO "https://github.com/BishopFox/joro/releases/download/v${VERSION}/joro_${VERSION}_${TARGET}.tar.gz"
-curl -LO "https://github.com/BishopFox/joro/releases/download/v${VERSION}/checksums.txt"
+curl -LO "https://github.com/BishopFox/joro/releases/download/${VERSION}/joro_${VERSION}_${TARGET}.tar.gz"
+curl -LO "https://github.com/BishopFox/joro/releases/download/${VERSION}/checksums.txt"
 
 # Linux: sha256sum -c   |   macOS: shasum -a 256 -c
 sha256sum --ignore-missing -c checksums.txt
@@ -30,8 +30,8 @@ sudo install -m 0755 joro /usr/local/bin/joro
 $Version = "1.0.0"
 $Target  = "windows_amd64"   # or windows_arm64
 
-Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/v$Version/joro_${Version}_${Target}.zip" -OutFile "joro.zip"
-Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/v$Version/checksums.txt"           -OutFile "checksums.txt"
+Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/$Version/joro_${Version}_${Target}.zip" -OutFile "joro.zip"
+Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/$Version/checksums.txt"           -OutFile "checksums.txt"
 
 # Compare against the matching line in checksums.txt
 Get-FileHash joro.zip -Algorithm SHA256
