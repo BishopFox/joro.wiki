@@ -11,7 +11,9 @@ Release artifacts are named `joro_<version>_<os>_<arch>.tar.gz` (Linux/macOS) or
 ### Linux / macOS
 
 ```bash
-VERSION=1.0.0
+# Resolve the latest release tag from the /releases/latest redirect
+VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+  https://github.com/BishopFox/joro/releases/latest | sed 's#.*/##')
 TARGET=linux_amd64   # or linux_arm64, darwin_amd64, darwin_arm64
 
 curl -LO "https://github.com/BishopFox/joro/releases/download/${VERSION}/joro_${VERSION}_${TARGET}.tar.gz"
@@ -27,7 +29,8 @@ sudo install -m 0755 joro /usr/local/bin/joro
 ### Windows (PowerShell)
 
 ```powershell
-$Version = "1.0.0"
+# Resolve the latest release tag from the GitHub API
+$Version = (Invoke-RestMethod https://api.github.com/repos/BishopFox/joro/releases/latest).tag_name
 $Target  = "windows_amd64"   # or windows_arm64
 
 Invoke-WebRequest "https://github.com/BishopFox/joro/releases/download/$Version/joro_${Version}_${Target}.zip" -OutFile "joro.zip"
