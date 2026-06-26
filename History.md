@@ -4,7 +4,7 @@ The **History** tab is the searchable, filterable log of every request and respo
 
 ## Request list
 
-Each captured request shows its method, host, path, status code, response size, and time. New requests stream in as they are captured.
+Each captured request shows its method, host, path, status code, response size, and time. New requests stream in as they are captured. The list is sorted newest-first by default; click a column to change the sort, and your choice persists across reloads.
 
 Use the filter controls above the list to narrow results by:
 

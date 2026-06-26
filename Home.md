@@ -32,5 +32,5 @@ Joro has three run modes:
 
 - Proxy mode (the default) is covered by the tab pages above. The other two run on a publicly reachable host and are configured from [[Settings]] on the proxy side.
 
-- [[Listener-Mode]]: out-of-band DNS and HTTP callback server for blind-vulnerability detection and XSS Hunter integration.
+- [[Listener-Mode]]: out-of-band callback server (DNS, HTTP/HTTPS, SMTP/SMTPS, FTP/FTPS, LDAP/LDAPS) for blind-vulnerability and JNDI/Log4Shell detection and XSS Hunter integration.
 - [[Team-Server]]: listener mode plus authenticated team collaboration (shared chat, shared notes, active user presence).

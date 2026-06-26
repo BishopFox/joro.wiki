@@ -16,11 +16,23 @@ Joro is configured via command-line flags at startup. Most runtime behavior (int
 | `--dns-port` | `53` | DNS listener port (listener mode) |
 | `--http-port` | `80` | HTTP callback listener port (listener mode) |
 | `--https-port` | `443` | HTTPS callback listener port (listener mode, `0` to disable) |
+| `--smtp-port` | `25` | SMTP callback listener port (listener mode, `0` to disable) |
+| `--smtps-port` | `465` | SMTPS (implicit TLS) callback listener port (listener mode, `0` to disable) |
+| `--ftp-port` | `21` | FTP callback listener port (listener mode, `0` to disable) |
+| `--ftps-port` | `0` | FTPS (implicit TLS) callback listener port (listener mode, disabled unless set) |
+| `--ldap-port` | `389` | LDAP callback listener port (listener mode, `0` to disable) |
+| `--ldaps-port` | `0` | LDAPS (implicit TLS) callback listener port (listener mode, disabled unless set) |
+| `--tls-cert` |  | PEM certificate for the HTTPS/SMTPS/FTPS/LDAPS listeners (listener mode); replaces the self-signed leaf. Requires `--tls-key`. |
+| `--tls-key` |  | PEM private key paired with `--tls-cert` (listener mode) |
 | `--response-ip` | `127.0.0.1` | IP address returned in DNS A responses (listener mode) |
+| `--bind` | `127.0.0.1` | Bind address. In proxy mode this governs the proxy port only — the UI/API is always loopback. In listener mode it defaults to `0.0.0.0` so callbacks are reachable. |
+| `--allowed-host` |  | Additional `Host` header value(s) the proxy-mode UI/API will accept beyond loopback, e.g. an SSH-tunnel entry address. Comma-separated or repeatable; same-origin checks still apply. |
 | `--teamserver` | `false` | Enable team server mode (requires `--listener`) |
-| `--version` |  | Print version and exit |
+| `--disable-update-checks` | `false` | Disable update checks at startup and in the background (also toggleable in [[Settings]]) |
+| `--version`, `-v` |  | Print version and exit |
 | `--build-plugin` |  | Build a plugin from the given source directory and exit |
 | `--install` | `false` | Copy the built plugin to `~/.joro/plugins/` (use with `--build-plugin`) |
+| `--output`, `-o` |  | Output path for the built plugin (use with `--build-plugin`) |
 
 ## Common invocations
 

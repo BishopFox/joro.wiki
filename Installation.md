@@ -97,6 +97,17 @@ CA cert: /Users/you/.joro/ca.crt  (import into browser/OS trust store)
 
 Open [http://localhost:9090](http://localhost:9090) in your browser. Next, follow [[Getting-Started]] to configure your browser and install the CA certificate.
 
+## Updating
+
+Joro checks for newer releases at startup and in the background, and can update itself in place:
+
+- A release binary downloads the matching release archive from GitHub and swaps itself out.
+- A binary running from a git checkout updates with `git pull && make build`.
+
+Apply the update from the prompt in the UI, or upgrade manually by re-running the steps above. See [[Settings]] to disable the automatic check (or use `--disable-update-checks`).
+
+Update checks run in proxy mode only. A [[Listener-Mode]] or [[Team-Server]] instance does not check for or apply updates on its own — update those hosts manually by replacing the binary and restarting.
+
 ## Data directory
 
 Joro stores its CA certificate, key, callback database, and plugin data under `~/.joro/` by default. Override with `--data-dir`.

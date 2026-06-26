@@ -12,6 +12,19 @@ The CA is generated on first run and reused across restarts. It lives at `~/.jor
 
 - **Theme**: pick between available themes (`bf-dark` by default). Stored in your browser and applied on page load.
 
+## Updates
+
+Joro checks for a newer release at startup and periodically in the background, and surfaces an update prompt when one is available. Disable the check here, or with `--disable-update-checks` at launch.
+
+When you apply an update, Joro upgrades itself in place and re-execs:
+
+- A binary installed from a release downloads the matching release archive from GitHub and swaps itself out.
+- A binary running from a git checkout runs `git pull && make build`.
+
+The [[Plugins]] page exposes a **Restart Now** button that uses the same re-exec, which you also need after adding or removing a plugin.
+
+Update checks run in proxy mode only. A [[Listener-Mode]] or [[Team-Server]] instance never checks for or applies updates — upgrade those hosts manually.
+
 ## Proxy
 
 - **Max requests**: size of the in-memory ring buffer backing [[History]]. Default is 5000. Older entries are evicted once the buffer fills.

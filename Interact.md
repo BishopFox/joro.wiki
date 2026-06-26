@@ -1,6 +1,6 @@
 # Interact
 
-The **Interact** tab is home to Joro's out-of-band detection tooling: callback **tokens** for catching blind vulnerabilities such as blind SSRF, blind XXE, and blind SQLi via DNS/HTTP exfil, and XSS Hunter **probes** for catching blind cross-site scripting.
+The **Interact** tab is home to Joro's out-of-band detection tooling: callback **tokens** for catching blind vulnerabilities such as blind SSRF, blind XXE, blind SQLi, and JNDI/Log4Shell injection via DNS, HTTP/HTTPS, SMTP, FTP, or LDAP callbacks, and XSS Hunter **probes** for catching blind cross-site scripting.
 
 ## Callback source
 
@@ -22,11 +22,14 @@ A token is a short hex identifier (48 bits of entropy) that doubles as a subdoma
 
 Each interaction records:
 
-- Protocol (DNS or HTTP)
+- Protocol (DNS, HTTP, SMTP, FTP, or LDAP)
 - Source IP
 - Timestamp
 - For DNS: the query name and type
 - For HTTP: the full method, path, headers, and body
+- For SMTP: the envelope and message headers
+- For FTP: the submitted username, password, and requested path
+- For LDAP: the bind DN and search base object (where JNDI/Log4Shell payloads land)
 - Any response Joro returned
 
 ## XSS Hunter probes
