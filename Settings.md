@@ -1,20 +1,31 @@
 # Settings
 
-The **Settings** tab holds both one-shot configuration (CA cert, theme, SOCKS upstream) and the big traffic-control rule sets (Scope, Noise Filter, Customize Requests). Changes take effect immediately.
+The **Settings** tab is organized into four categories in a sidebar: **General**, **Appearance**, **Project**, and **Testing Browser**. Changes take effect immediately.
 
-## CA certificate
+The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]].
 
-Click **Download CA Cert** to save `joro-ca.crt`. Import it into your browser's or operating system's trust store so that Joro's on-the-fly HTTPS certificates are trusted. See [[Getting-Started]] for the full first-run flow.
+## Proxy
 
-The CA is generated on first run and reused across restarts. It lives at `~/.joro/ca.crt` (ECDSA P-256, valid for 10 years).
+Under **General**.
 
-## Appearance
+- **Max requests**: size of the in-memory ring buffer backing [[History]]. Default is 5000. Older entries are evicted once the buffer fills.
+- **Auto-forward (s)**: how long a paused request or response waits before Joro forwards it automatically so the client does not hang. Default is 60. Enable or disable the two intercept phases themselves from the [[Intercept]] tab.
+- **SOCKS upstream**: route Joro's outbound traffic through an upstream SOCKS proxy. Fill in **Host** and **Port**, optionally **User** and **Password**, and toggle **DNS over SOCKS** to tunnel name resolution through the proxy as well. Useful for sending engagement traffic through a corporate egress, a remote host, or any other proxy chain.
 
-- **Theme**: pick between available themes (`bf-dark` by default). Stored in your browser and applied on page load.
+Click **Save** to apply changes in this group.
 
-## Updates
+## Connection
 
-Joro checks for a newer release at startup and periodically in the background, and surfaces an update prompt when one is available. Disable the check here, or with `--disable-update-checks` at launch.
+Under **General**.
+
+- **Default to HTTP/2**: advertise h2 to the browser and forward upstream as HTTP/2 where supported. Turn off to force HTTP/1.1 everywhere, for compatibility or predictable framing. Takes effect on new connections.
+- **HTTP/1 keep-alive**: reuse upstream HTTP/1.1 connections across requests. Turn off to force one connection per request.
+
+## Server
+
+Under **General**. Shows the proxy port, the UI port, and the running version, and controls updates.
+
+Joro checks for a newer release at startup and periodically in the background, and surfaces an update prompt when one is available. Toggle **Update checks** off here, or pass `--disable-update-checks` at launch. **Check now** runs a check immediately.
 
 When you apply an update, Joro upgrades itself in place and re-execs:
 
@@ -25,37 +36,36 @@ The [[Plugins]] page exposes a **Restart Now** button that uses the same re-exec
 
 Update checks run in proxy mode only. A [[Listener-Mode]] or [[Team-Server]] instance never checks for or applies updates — upgrade those hosts manually.
 
-## Proxy
+## Appearance
 
-- **Max requests**: size of the in-memory ring buffer backing [[History]]. Default is 5000. Older entries are evicted once the buffer fills.
-- **Auto-forward timeout (s)**: how long a paused intercept request waits before Joro forwards it automatically so the client does not hang. Default is 60. Enable or disable the intercept queue itself from the **Intercept** button on the [[Intercept]] tab.
+- **Theme**: pick from the available themes. Stored in your browser and applied on page load.
+- **Visible tabs**: uncheck any tab you do not use to hide it from the header navigation. Plugin-provided tabs appear here too.
+- **Dashboard layout**: choose which widgets appear where on the [[Dashboard]], separately for solo and team sessions.
 
-## Connection
+## Project
 
-- **HTTP/2 Upstream**: toggle whether Joro negotiates HTTP/2 to upstream servers. Turn off to force HTTP/1.1 for compatibility or predictable framing.
-- **HTTP/1 Keep-Alive**: toggle whether Joro reuses HTTP/1 connections to upstream servers. Turn off to force one connection per request.
+The **Project** category is the engagement's home. It holds:
 
-## SOCKS Proxy (upstream)
+- The project browser — create, switch, import, and save projects, with per-project auto-save and save-history settings. See [[Projects]].
+- The **Team Server** card, for connecting to a remote listener or team server.
+- The **Team Configs** panel, for publishing and loading project configurations across a team.
+- A **Filtering** card with three sub-tabs: Scope, Noise Filter, and Customize Requests.
 
-Route Joro's outbound traffic through an upstream SOCKS proxy. Fill in:
-
-- **Host** and **Port**
-- Optional **Username** and **Password**
-- **DNS over SOCKS**: tunnel DNS queries through the proxy as well
-
-Useful for sending engagement traffic through a corporate egress, a remote host, or any other proxy chain.
-
-## Listener URL and team credentials
+### Team Server
 
 Connect this proxy instance to a remote listener or team server running on a remote host.
 
 - **Listener URL**: the base URL of the listener's API, for example `http://<listener-ip>:9090`. Once set, the [[Interact]] tab pulls tokens, probes, and interactions from this listener.
 - **Team Token**: the 32-character hex token printed when the team server started. Required for team server mode.
-- **Nickname**: the name other operators see in the [[Dashboard]] chat and shared [[Notes]].
+- **Nickname**: the name other operators see in chat, shared [[Notes]], and the operator roster.
 
-If you set **Listener URL** but no **Team Token** plus **Nickname**, Joro prompts for team credentials on next load. Clear these fields to disconnect.
+A status row shows the current connection state and any error the team server returned. Clear these fields to disconnect.
 
 See [[Listener-Mode]] and [[Team-Server]] for standing up the remote side.
+
+### Team Configs
+
+Appears once a **Listener URL** is set. Publish your current project to the team under a name, or load a configuration a teammate published. Loading writes a new local project and switches to it rather than overwriting anything you have. See [[Team-Server]].
 
 ## Scope
 
@@ -68,15 +78,19 @@ Each rule has a host pattern, optional HTTP methods, an optional path pattern, a
 
 Scope is **disabled** by default, which means every request is captured. When scope is enabled **with no rules**, nothing matches, so everything is blocked. This is a deliberately safe default.
 
+Scope also gates [[Detect]] by default, so narrowing scope narrows what gets scanned.
+
 ## Noise Filter
 
-Silently forwards common browser background traffic without capturing or decrypting it. Typical entries cover captive portal checks, telemetry endpoints, OCSP revocation lookups, and safe-browsing services.
+Silently forwards common browser background traffic without capturing or decrypting it. Typical entries cover captive portal checks, telemetry endpoints, OCSP revocation lookups, safe-browsing services, and Mozilla's Oblivious HTTP relays.
 
 - Enabled by default with a curated pattern list.
 - Patterns can be added, removed, or the whole filter disabled.
 - Runs **before** scope. Even if a noisy host matches a scope include rule, it is still tunneled silently and never goes through MITM, which keeps [[History]] clean.
 
 Add hosts to the noise filter when they appear repeatedly and are never interesting. Use scope to define what you are actually testing.
+
+Note: projects saved before a default pattern existed have it added when you load them, but only patterns that are missing entirely. Defaults you deliberately deleted stay deleted.
 
 ## Customize Requests
 
@@ -93,6 +107,8 @@ Rewrites parts of requests and responses based on pattern rules. Each rule has:
 
 Rules run cumulatively in order. A response body rule sees the output of any earlier response body rule. Only complete text or binary WebSocket messages are rewritten; control frames pass through untouched.
 
+Match & Replace runs **before** [[Intercept]] pauses a message, so what you see in the intercept editor is the rewritten bytes.
+
 ### Custom Data
 
 Custom Data is purely additive. It adds fixed headers, query parameters, or body snippets to every in-scope request. There is no match pattern.
@@ -103,11 +119,22 @@ Custom Data is purely additive. It adds fixed headers, query parameters, or body
 
 Custom Data runs after Match & Replace in the pipeline, so any addition you configure here sits on top of the rewrites you have already applied.
 
+## Testing Browser
+
+Launch a browser already routed through the proxy with Joro's CA trusted, using a separate profile per project. Set an optional **Landing URL**, clear the current project's cookies, open the **Setup Check** wizard, or **Download CA** to trust the certificate somewhere else.
+
+A status line reports which browser was detected, or warns when none was. See [[Testing-Browser]].
+
+The CA is generated on first run and reused across restarts. It lives at `~/.joro/ca.crt` (ECDSA P-256, valid for 10 years).
+
 ## Configurations
 
-Save and reload named configuration bundles so you can switch setups without re-entering everything.
+Joro separates what belongs to you from what belongs to the engagement.
 
-- **User Config** captures your personal preferences: theme, auto-forward timeout, max requests, SOCKS proxy settings, and any user-scoped state from installed plugins (such as API keys or personal tokens).
-- **Project Config** captures the engagement-specific state: scope rules, noise patterns, match-and-replace rules, custom data items, listener URL, team credentials, and any project-scoped plugin state (such as Interactsh servers with their correlation IDs).
+**User Config** is your machine-level preferences: theme, hidden tabs, dashboard layout, SOCKS proxy settings, HTTP/2 and keep-alive, auto-forward timeout, max requests, and any user-scoped state from installed plugins such as API keys or personal tokens. Save and restore named snapshots from **General** → **User Config**.
 
-Save a named config, load it on another machine or a future session, and delete old ones when you no longer need them. Handy for moving a project between workstations or flipping between several active engagements. Loading a config on a machine that does not have one of the referenced plugins installed preserves that plugin's state blob for next time — nothing is silently dropped.
+**Project Config** is the engagement: scope rules, noise patterns, match-and-replace rules, custom data items, notes, highlights, captured history, detection settings and findings, listener URL and team credentials, and any project-scoped plugin state such as Interactsh servers with their correlation IDs. Projects are managed from the **Project** category and saved as `.joro` files — see [[Projects]].
+
+Loading a config on a machine that does not have one of the referenced plugins installed preserves that plugin's state blob for next time; nothing is silently dropped, and a notice tells you which plugins were affected.
+
+When you are on a team server, a project configuration can also be published to the team and loaded by other operators. See [[Team-Server]].

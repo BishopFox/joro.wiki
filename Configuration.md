@@ -1,6 +1,6 @@
 # Configuration
 
-Joro is configured via command-line flags at startup. Most runtime behavior (intercept on/off, match-and-replace rules, scope, listener URL, team server credentials) is then managed from the web UI.
+Joro is configured via command-line flags at startup. Everything else is managed from the web UI and saved with your project — intercept toggles, scope, match-and-replace rules, passive detection, projects, C2 connections, and team server credentials all live there rather than on the command line. See [[Settings]] and [[Projects]].
 
 ## Flags
 

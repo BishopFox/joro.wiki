@@ -9,16 +9,26 @@
 1. [[Dashboard]]
 2. [[Map]]
 3. [[History]]
-4. [[Intercept]]
-5. [[Manipulate]]
-6. [[Fuzz]]
-7. [[Generate]]
-8. [[Execute]]
-9. [[Interact]]
-10. [[Notes]]
-11. [[Transform]]
-12. [[Plugins]]
-13. [[Settings]]
+4. [[Detect]]
+5. [[Intercept]]
+6. [[Manipulate]]
+7. [[Fuzz]]
+8. [[Generate]]
+9. [[Execute]]
+10. [[Interact]]
+11. [[Notes]]
+12. [[Transform]]
+13. [[Plugins]]
+14. [[Settings]]
+
+**Tools**
+- [[Projects]]
+- [[Testing-Browser]]
+- [[Dead-Drop]]
+
+**C2 Integrations**
+- [[Sliver-C2]]
+- [[Mythic-C2]]
 
 **Deployments**
 - [[Proxy Mode|Home]]

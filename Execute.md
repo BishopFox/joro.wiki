@@ -1,10 +1,11 @@
 # Execute
 
-The **Execute** tab is a terminal-style interface for running commands on a compromised target. It supports three kinds of backends:
+The **Execute** tab is a terminal-style interface for running commands on a compromised target. It supports four kinds of backends:
 
 1. A web shell that you generated on the [[Generate]] tab and deployed.
 2. An active session or beacon on a [[Sliver-C2]] teamserver.
-3. Any custom execution backend registered by a plugin (see [[Plugins]]).
+3. A callback on a [[Mythic-C2]] server.
+4. Any custom execution backend registered by a plugin (see [[Plugins]]).
 
 ## Web shell mode
 
@@ -22,6 +23,12 @@ If you prefer running commands through an established C2 channel, toggle into Sl
 
 In Sliver mode, commands are dispatched through the Sliver RPC interface. Output is streamed back into the same terminal pane. File downloads, screenshots, and process dumps can be retrieved and are cached server-side briefly for you to fetch.
 
+## Mythic mode
+
+Switch into Mythic mode to drive callbacks on a Mythic server. Connect with a server URL and either an API token or a username and password, list callbacks, and select one to work.
+
+A handful of commands are handled by Joro — listing callbacks, selecting one, listing tasks, uploading and downloading files. Everything else you type is issued as a task to the selected callback, so the available command set is whatever that agent supports. See [[Mythic-C2]] for the connection flow and the full command list.
+
 ## Plugin exec providers
 
 The Execute tab is extensible. A plugin of type `exec_provider` can register itself as an additional backend and appear in the backend picker alongside web shell and Sliver. Each provider defines its own connect/disconnect flow and command dispatch, with a UI form auto-generated from the provider's config schema.
@@ -30,4 +37,4 @@ Install plugins and manage their lifecycle from [[Plugins]]. Once an exec provid
 
 ## Switching backends
 
-You can switch between backends at any time. Settings for each are remembered independently, so you can leave a web shell session configured while you work on a Sliver implant or a plugin-provided backend, and come back to it later.
+You can switch between backends at any time. Settings for each are remembered independently, so you can leave a web shell session configured while you work on a Sliver implant, a Mythic callback, or a plugin-provided backend, and come back to it later.

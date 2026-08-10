@@ -16,6 +16,22 @@ The tree updates automatically as new traffic is captured. Nothing needs to be r
 
 Click any variant to open the full request and response on the right, with syntax highlighting matching the [[History]] detail view.
 
+## Search and filter
+
+A search box above the tree matches a string against the raw request and response bytes of every captured request, and narrows the tree to the hosts and endpoints that contain a hit. Toggle `.*` next to it to treat the term as a regular expression instead.
+
+The funnel icon opens a filter modal with more controls: host substring, method multi-select, status chips and an exact-codes box, response type, in-scope only, and an **Exclude matches** switch that inverts the search box. The funnel shows a dot when any of these are active, and a clear control appears whenever a filter is set.
+
+The method and status controls are the same ones used on [[History]], so they behave identically on both tabs.
+
+Note: endpoints that only ever returned 404 are always hidden, filter or no filter.
+
+## Deleting hosts and endpoints
+
+Hover a host or endpoint row to reveal its delete control. Deleting a host removes everything under that origin; deleting an endpoint removes that exact path.
+
+This is not a view-level hide. **The underlying requests are removed from [[History]] as well**, which is why it asks for confirmation. Use it to clear out a host you crawled by mistake, not to tidy the tree.
+
 ## Practical use
 
 - Expand a host you just crawled to see every endpoint the application exposed.

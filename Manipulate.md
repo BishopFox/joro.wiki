@@ -19,6 +19,13 @@ A common workflow:
 - Resizable request and response panes.
 - Content-Length is recalculated for you when you change the body, so you do not have to update it manually.
 
+## Sharing a request
+
+Once you have a request worth showing someone:
+
+- **Flag** in the toolbar shares it with your team, if you are connected to one. See [[Team-Server]].
+- **Stage for Dead Drop** in the right-click menu adds a snapshot of the current request and response to a portable file. Each snapshot is staged separately, so you can capture several steps of the same request as you iterate. See [[Dead-Drop]].
+
 ## When to use Manipulate vs Intercept vs Fuzzer
 
 - Use [[Intercept]] when you want to modify a live request that a real client is making.

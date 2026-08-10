@@ -2,6 +2,8 @@
 
 The [[Execute]] tab can connect to a [Sliver](https://github.com/BishopFox/sliver) teamserver as an alternative to deployed web shells. Once connected, you can drive active sessions and beacons directly from the Joro UI.
 
+[[Mythic-C2]] is the other supported C2 integration.
+
 ## Generating an operator config
 
 On your Sliver teamserver, generate an operator configuration for yourself:

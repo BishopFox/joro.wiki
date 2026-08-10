@@ -10,7 +10,7 @@ Joro supports Go plugins that extend the tool without modifying the core binary.
 | `tab` | Adds a top-level navigation tab with an embedded web UI. |
 | `feature` | Adds a sub-tab within the Plugins page with an embedded web UI. |
 | `proxy_hook` | Runs inside the proxy request/response pipeline to inspect or modify traffic. |
-| `dashboard` | Replaces the default Dashboard page. Only one dashboard plugin is active at a time. |
+| `dashboard` | Replaces the default Dashboard page entirely. Only one dashboard plugin is active at a time. While one is installed, the widget layout editor on [[Settings]] has no effect and says so. |
 | `interact_provider` | Adds a callback source to the [[Interact]] tab alongside the native tokens and XSS probes. Manages its own instances (one per remote server or endpoint) and merges inbound interactions into the unified event feed. |
 
 Tab, feature, and dashboard plugins serve their UIs inside sandboxed iframes at `/plugin/{name}/`.

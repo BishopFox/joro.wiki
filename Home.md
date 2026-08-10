@@ -1,6 +1,6 @@
 # Joro Wiki
 
-Joro is a web exploitation framework for penetration testing. It bundles an intercepting HTTP/HTTPS proxy, blind vulnerability detection, web shell generation, C2 integration, and collaboration tools into a single binary with an embedded web UI.
+Joro is a web exploitation framework for penetration testing. It bundles an intercepting HTTP/HTTPS proxy, passive vulnerability detection, blind vulnerability detection, web shell generation, C2 integration, and team collaboration into a single binary with an embedded web UI.
 
 ## Setup
 
@@ -15,16 +15,32 @@ The Joro web UI's top navigation bar, in order. Each page documents the features
 1. [[Dashboard]]
 2. [[Map]]
 3. [[History]]
-4. [[Intercept]]
-5. [[Manipulate]]
-6. [[Fuzz]]
-7. [[Generate]]
-8. [[Execute]]
-9. [[Interact]]
-10. [[Notes]]
-11. [[Transform]]
-12. [[Plugins]]
-13. [[Settings]]
+4. [[Detect]]
+5. [[Intercept]]
+6. [[Manipulate]]
+7. [[Fuzz]]
+8. [[Generate]]
+9. [[Execute]]
+10. [[Interact]]
+11. [[Notes]]
+12. [[Transform]]
+13. [[Plugins]]
+14. [[Settings]]
+
+## Tools
+
+Reached from the app header or [[Settings]] rather than the top navigation bar.
+
+- [[Projects]]: save an engagement to a portable file, and switch between engagements.
+- [[Testing-Browser]]: launch a browser already proxied through Joro, with no CA install.
+- [[Dead-Drop]]: package captured requests into a file another operator can open.
+
+## C2 Integrations
+
+Both are driven from the [[Execute]] tab.
+
+- [[Sliver-C2]]
+- [[Mythic-C2]]
 
 ## Deployments
 
@@ -33,4 +49,4 @@ Joro has three run modes:
 - Proxy mode (the default) is covered by the tab pages above. The other two run on a publicly reachable host and are configured from [[Settings]] on the proxy side.
 
 - [[Listener-Mode]]: out-of-band callback server (DNS, HTTP/HTTPS, SMTP/SMTPS, FTP/FTPS, LDAP/LDAPS) for blind-vulnerability and JNDI/Log4Shell detection and XSS Hunter integration.
-- [[Team-Server]]: listener mode plus authenticated team collaboration (shared chat, shared notes, active user presence).
+- [[Team-Server]]: listener mode plus authenticated team collaboration (shared chat, shared notes, shared findings, shareable project configurations, and operator presence).
