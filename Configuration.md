@@ -1,6 +1,6 @@
 # Configuration
 
-Joro is configured via command-line flags at startup. Everything else is managed from the web UI and saved with your project — intercept toggles, scope, match-and-replace rules, passive detection, projects, C2 connections, and team server credentials all live there rather than on the command line. See [[Settings]] and [[Projects]].
+Joro is configured via command-line flags at startup. Everything else is managed from the web UI and saved with your project — intercept toggles, scope, match-and-replace rules, passive detection, projects, C2 connections, and team server credentials all live there rather than on the command line. See [[Settings]] and [[Projects]]. Automation tokens and the MCP listener are also managed from the UI, but are stored outside any project — see [[Automation]].
 
 ## Flags
 
@@ -25,10 +25,12 @@ Joro is configured via command-line flags at startup. Everything else is managed
 | `--tls-cert` |  | PEM certificate for the HTTPS/SMTPS/FTPS/LDAPS listeners (listener mode); replaces the self-signed leaf. Requires `--tls-key`. |
 | `--tls-key` |  | PEM private key paired with `--tls-cert` (listener mode) |
 | `--response-ip` | `127.0.0.1` | IP address returned in DNS A responses (listener mode) |
-| `--bind` | `127.0.0.1` | Bind address. In proxy mode this governs the proxy port only — the UI/API is always loopback. In listener mode it defaults to `0.0.0.0` so callbacks are reachable. |
+| `--bind` | `127.0.0.1` | Bind address. In proxy mode this governs the proxy port only — the UI/API and the MCP listener are always loopback. In listener mode it defaults to `0.0.0.0` so callbacks are reachable. |
 | `--allowed-host` |  | Additional `Host` header value(s) the proxy-mode UI/API will accept beyond loopback, e.g. an SSH-tunnel entry address. Comma-separated or repeatable; same-origin checks still apply. |
 | `--teamserver` | `false` | Enable team server mode (requires `--listener`) |
 | `--disable-update-checks` | `false` | Disable update checks at startup and in the background (also toggleable in [[Settings]]) |
+| `--no-automation` | `false` | Disable the automation API and MCP listener entirely — no routes, no token file, no second port. See [[Automation]] |
+| `--automation-privileged` | `false` | Make web shell execution and Sliver/Mythic C2 grantable as automation capabilities. Each still requires an explicit per-capability grant |
 | `--version`, `-v` |  | Print version and exit |
 | `--build-plugin` |  | Build a plugin from the given source directory and exit |
 | `--install` | `false` | Copy the built plugin to `~/.joro/plugins/` (use with `--build-plugin`) |
@@ -63,6 +65,14 @@ See [[Listener-Mode]] for DNS delegation and firewall requirements.
 ```
 
 See [[Team-Server]] for operator onboarding.
+
+**Proxy mode with web shell execution and C2 grantable to automation:**
+
+```bash
+./joro --automation-privileged
+```
+
+The MCP listener itself is still off until you enable it and issue a token. See [[Automation]].
 
 **Build and install a plugin:**
 

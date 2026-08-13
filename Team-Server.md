@@ -64,7 +64,7 @@ For sharing requests when there is no team server, see [[Dead-Drop]].
 
 **Settings** → **Project** → **Team Configs** appears once a Listener URL is set.
 
-**Publish to team** uploads your entire current project under a name you choose — scope, noise filter, Match & Replace, Custom Data, notes, highlights, history, detection rules and findings, and plugin state — and announces it in chat.
+**Publish to team** uploads your entire current project under a name you choose — scope, noise filter, Match & Replace, Custom Data, notes, highlights, history, detection rules and findings, and plugin state — and announces it in chat. Automation tokens are not part of a project and never travel with one, so publishing grants a teammate nothing on your instance — see [[Automation]].
 
 Each published config is listed with its name, the project it came from, and who published it. **Load** writes a **new local project** and switches to it, keeping your own nickname. It will not overwrite an existing project of the same name; rename or remove yours first. Nothing is merged into the project you currently have open.
 

@@ -25,6 +25,8 @@
 - [[Projects]]
 - [[Testing-Browser]]
 - [[Dead-Drop]]
+- [[Automation]]
+- [[Automation-Examples]]
 
 **C2 Integrations**
 - [[Sliver-C2]]

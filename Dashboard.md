@@ -7,6 +7,7 @@ The **Dashboard** is the landing tab when you open the Joro UI. It is a configur
 - **Network Graph**: a visual overview of operators, the team server, and C2 sessions, with the associations between them. Proxy mode only.
 - **Detected Findings**: a summary of passive scan results — a count per severity band plus the most recent findings. Clicking through jumps to [[Detect]] with the filter already applied. Proxy mode only.
 - **Proxy Health**: what the proxy is doing right now — bind address and port, UI port, whether the CA is present, whether a testing browser was detected, requests captured against the buffer size, the active project, both intercept toggles, scope state and rule count, and the upstream SOCKS proxy if one is set. Proxy mode only.
+- **Automation Activity**: capability calls made by automation tokens — calls in the last hour, denied and error counts, active tokens against the total, and the most recent calls. Clicking through jumps to Settings → Automation. See [[Automation]]. Proxy mode only.
 - **Recent Interactions**: out-of-band callbacks and XSS Hunter fires, newest first. See [[Interact]].
 - **Flagged Requests**: requests your team has flagged, with the operator who flagged each one. Click to open the full request and response. Team server only.
 - **Team Chat**: the shared chat channel and its slash commands. Without a team server it degrades to a local-only scratchpad.
@@ -29,7 +30,7 @@ Four presets decide how many slots you get and how they are arranged:
 
 Every preset also has two bottom-bar slots. The bar is drag-resizable, and disappears entirely when both its slots are empty.
 
-Joro keeps **two** layouts and swaps between them automatically depending on whether you are connected to a team server. The team default is Classic — Network Graph beside Recent Interactions and Flagged Requests, with Team Chat and Active Users in the bar. The local default is Grid — Detected Findings, Recent Interactions, Network Graph, and Proxy Health, with an empty bar.
+Joro keeps **two** layouts and swaps between them automatically depending on whether you are connected to a team server. The team default is Classic — Network Graph beside Recent Interactions and Flagged Requests, with Team Chat and Active Users in the bar. The local default is Grid — Detected Findings, Recent Interactions, Automation Activity, and Proxy Health, with an empty bar. The Network Graph is one dropdown away in the layout editor; it moved out of the local default to make room, and an existing layout that still held it in that slot was migrated rather than reset.
 
 ## Customizing
 

@@ -1,8 +1,8 @@
 # Settings
 
-The **Settings** tab is organized into four categories in a sidebar: **General**, **Appearance**, **Project**, and **Testing Browser**. Changes take effect immediately.
+The **Settings** tab is organized into five categories in a sidebar: **General**, **Appearance**, **Project**, **Testing Browser**, and **Automation**. Changes take effect immediately.
 
-The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]].
+The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]]. Automation is neither: capability tokens are tied to the machine, but stored apart from both configs so a grant set never travels with an exported project or a saved snapshot.
 
 ## Proxy
 
@@ -78,7 +78,41 @@ Each rule has a host pattern, optional HTTP methods, an optional path pattern, a
 
 Scope is **disabled** by default, which means every request is captured. When scope is enabled **with no rules**, nothing matches, so everything is blocked. This is a deliberately safe default.
 
-Scope also gates [[Detect]] by default, so narrowing scope narrows what gets scanned.
+Scope also gates [[Detect]] by default, so narrowing scope narrows what gets scanned. It is the authorization control for automation as well: a capability token that is held to scope has every send refused while scope is off or has no rules — see [[Automation]].
+
+### Importing scope rules
+
+Rules can be loaded from a file instead of typed in. Both controls sit on the **Rules** caption row of the Scope sub-tab:
+
+- **Download example scope file** saves `joro-scope-example.json`, a two-rule file to edit as a starting point. Two rules rather than one for the same site, because a leading `*.` still requires a label: `*.example.com` covers subdomains but not the apex, so both are listed.
+- **Import…** picks a file to load.
+
+The format is **JSON**, the same shape a project already stores:
+
+```json
+{
+  "scopeEnabled": true,
+  "scopeRules": [
+    { "pattern": "example.com", "methods": [], "path": "", "include": true },
+    { "pattern": "*.example.com", "methods": ["GET", "POST"], "path": "/api/*", "include": true }
+  ]
+}
+```
+
+Burp XML or JSON exports and plain host lists are **not** accepted. `pattern` is a host glob with no scheme and no path — the path belongs in `path`, and a pattern containing a slash is rejected with a message saying so. There is no CIDR support; an address range has to be written as a glob.
+
+Picking a file applies nothing on its own. A summary bar reports how many rules were found and how they split between include and exclude, then waits:
+
+- **Merge**, the default, keeps your existing rules and skips duplicates.
+- **Replace** drops every existing rule for the ones in the file, and says how many it will remove.
+
+Duplicates collapse in both modes, compared on pattern, path, methods, and the include flag after normalization — patterns are lowercased and methods uppercased, so a rule differing only in case is still a duplicate. The result line reports how many were imported and how many were skipped.
+
+`scopeEnabled` is applied only when the file carries it. Replace takes the file's value outright; **merge can turn scope on but never off**.
+
+A file may hold up to 1000 rules and 1024 KB, and every rule must state `include` explicitly — an omitted flag would silently invert the rule's meaning. Validation is all-or-nothing: the first bad rule aborts the import naming which one it was, and nothing is applied.
+
+Note this is not the same **Import** as the one above the project table, which takes a whole `.joro` file. Handing a project file to the scope importer tells you as much rather than failing on the JSON.
 
 ## Noise Filter
 
@@ -127,6 +161,14 @@ A status line reports which browser was detected, or warns when none was. See [[
 
 The CA is generated on first run and reused across restarts. It lives at `~/.joro/ca.crt` (ECDSA P-256, valid for 10 years).
 
+## Automation
+
+The **Automation** category issues capability tokens and runs Joro's MCP server, which serves a fixed, grant-checked set of Joro operations to a local automation client. It holds the **MCP server** card with its **Enabled** toggle and **Port**, the token table and its editor, and the **Activity** log of every capability call.
+
+The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json` rather than in either config.
+
+Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit.
+
 ## Configurations
 
 Joro separates what belongs to you from what belongs to the engagement.
@@ -134,6 +176,8 @@ Joro separates what belongs to you from what belongs to the engagement.
 **User Config** is your machine-level preferences: theme, hidden tabs, dashboard layout, SOCKS proxy settings, HTTP/2 and keep-alive, auto-forward timeout, max requests, and any user-scoped state from installed plugins such as API keys or personal tokens. Save and restore named snapshots from **General** → **User Config**.
 
 **Project Config** is the engagement: scope rules, noise patterns, match-and-replace rules, custom data items, notes, highlights, captured history, detection settings and findings, listener URL and team credentials, and any project-scoped plugin state such as Interactsh servers with their correlation IDs. Projects are managed from the **Project** category and saved as `.joro` files — see [[Projects]].
+
+**Automation tokens are in neither.** They live in `~/.joro/automation.json`, at mode `0600`, along with the MCP listener's enabled state and port. A project config is published to teammates, so a grant set and an auto-starting listener riding along would hand over real privilege; a user config round-trips through save, load and export and backfills new defaults by version, which is not behavior security state should inherit. See [[Automation]].
 
 Loading a config on a machine that does not have one of the referenced plugins installed preserves that plugin's state blob for next time; nothing is silently dropped, and a notice tells you which plugins were affected.
 

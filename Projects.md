@@ -53,16 +53,17 @@ Some things are deliberately **not** in the project file, because they are yours
 
 - Theme, hidden tabs, and dashboard layout — these live in your User Config, per operator. See [[Settings]] and [[Dashboard]].
 - Intercept toggles, which always start off.
+- Automation tokens, their grants, and the MCP listener's enabled state and port. A project configuration is published to teammates, so a grant set and an auto-starting listener travelling with it would be a real privilege transfer. These live in `~/.joro/automation.json` instead — see [[Automation]].
 
 ## Moving projects between machines
 
-**Import** takes a `.joro` file, creates a local project from it, and loads it. Copy the file out of `~/.joro/configs/project/` to move an engagement to another workstation or hand it to someone else.
+**Import** takes a `.joro` file, creates a local project from it, and loads it. Copy the file out of `~/.joro/configs/project/` to move an engagement to another workstation or hand it to someone else. Note this is the whole-project importer — the **Import…** button on the Scope sub-tab takes a JSON list of scope rules instead, and is described in [[Settings]].
 
 When connected to a team server you can also publish a project configuration to the team and let other operators load it — see [[Team-Server]].
 
 ## Handling project files
 
-A `.joro` file is an engagement artifact. It can hold captured request history complete with session cookies and `Authorization` headers, the team server token, and [[Detect]] findings whose stored evidence is unredacted. The file is compressed, not encrypted.
+A `.joro` file is an engagement artifact. It can hold captured request history complete with session cookies and `Authorization` headers, the team server token, and [[Detect]] findings whose stored evidence is unredacted. It does not hold automation token secrets, which are never written to a project. The file is compressed, not encrypted.
 
 Transport and store it the way you would any other engagement data, and delete stale copies when the engagement closes.
 
@@ -72,3 +73,4 @@ Transport and store it the way you would any other engagement data, and delete s
 - [[Team-Server]] — publishing and loading project configurations across a team
 - [[Testing-Browser]] — browser profiles are keyed on the active project, so cookies never cross engagements
 - [[Detect]] — findings and custom rules are saved with the project
+- [[Automation]] — capability tokens are deliberately stored outside the project file
