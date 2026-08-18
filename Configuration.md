@@ -31,6 +31,7 @@ Joro is configured via command-line flags at startup. Everything else is managed
 | `--disable-update-checks` | `false` | Disable update checks at startup and in the background (also toggleable in [[Settings]]) |
 | `--no-automation` | `false` | Disable the automation API and MCP listener entirely — no routes, no token file, no second port. See [[Automation]] |
 | `--automation-privileged` | `false` | Make web shell execution and Sliver/Mythic C2 grantable as automation capabilities. Each still requires an explicit per-capability grant |
+| `--automation-scripting` | `false` | Make the script capabilities grantable, and enable the automation editor. Runs submitted JavaScript in a sandboxed worker process against Joro's SDK. Each still requires an explicit per-capability grant. See [[Scripting]] |
 | `--version`, `-v` |  | Print version and exit |
 | `--build-plugin` |  | Build a plugin from the given source directory and exit |
 | `--install` | `false` | Copy the built plugin to `~/.joro/plugins/` (use with `--build-plugin`) |
@@ -73,6 +74,14 @@ See [[Team-Server]] for operator onboarding.
 ```
 
 The MCP listener itself is still off until you enable it and issue a token. See [[Automation]].
+
+**Proxy mode with JavaScript automations:**
+
+```bash
+./joro --automation-scripting
+```
+
+The two automation flags are separate axes: this one enables the scripting sandbox and the automation editor, and grants nothing toward web shell execution or C2. Take either without the other, or both together. See [[Scripting]].
 
 **Build and install a plugin:**
 

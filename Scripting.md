@@ -1,0 +1,334 @@
+# Scripting
+
+**Scripting** runs JavaScript against Joro's automation SDK inside a sandboxed worker process. It exists for the work that is tedious one tool call at a time — sweeping a range of object IDs, comparing fifty responses, walking a list of endpoints — and for extending Joro on platforms where [[Plugins]] cannot load at all.
+
+There are two ways in. An automation client can submit a program through the `script_run` capability. You can write, install and arm automations yourself from **Settings** → **Automation** → **Automations**, where they can run on an event, on a request you pick, or as a **lens** that renders a tab beside Raw and Render.
+
+Scripting is off unless Joro was started with `--automation-scripting`.
+
+## Enabling scripting
+
+`--automation-scripting` makes the three `script_*` capabilities grantable. Without it they cannot be listed, granted or invoked, the automation editor says so, and the control-plane routes return a 404 that names the flag rather than leaving you to guess which switch you missed.
+
+It is a **separate axis from `--automation-privileged`**, which means web shell execution and C2 specifically. Take either without the other:
+
+```bash
+./joro --automation-scripting
+```
+
+Like the other automation flags it is set at launch and cannot be changed from the UI, so scripting cannot come on without a restart. See [[Configuration]].
+
+The flag only makes the capabilities grantable. They are still privileged, so no profile includes them, each has to be ticked deliberately, and ticking one opens a second confirmation. Installing and running an automation yourself needs no grant at all — the editor is part of the UI, not the automation surface.
+
+Joro also accepts a hidden `--script-worker` flag. That is how a sandbox re-execs the binary; it reads a job from stdin and speaks a private protocol on stdout. Do not use it.
+
+## The sandbox
+
+The engine is [goja](https://github.com/dop251/goja), a JavaScript interpreter written in pure Go, which is why scripting works on Windows and on CGO-less builds where Go plugins cannot load.
+
+**Every run happens in a separate process.** Joro re-execs itself as a worker, writes the job to its stdin, and answers the SDK calls it asks for over a pipe. This is not decoration: goja has no memory ceiling of any kind, and `new Array(1e9).fill(0)` has to cost *something*. Joro's capture store is an in-memory ring, so an out-of-memory kill in the proxy would lose the engagement's traffic. It costs the worker instead. The worker links a JavaScript engine and a pipe and holds no Joro state at all — there is no capture store, token file or HTTP client in the process for a script to reach even in principle.
+
+The global object holds ECMAScript built-ins and nothing else. There is no `process`, `require`, `fetch`, `setTimeout`, filesystem, socket or module loader — so there was no ambient authority to remove, only a bridge to add. `joro` is that bridge, and it is frozen.
+
+Every run ends with exactly one reason, reported verbatim:
+
+| Reason | Means |
+|---|---|
+| `success` | `run(ctx)` returned. |
+| `script exception` | An uncaught throw. |
+| `timeout` | The wall-clock deadline passed. |
+| `memory limit` | The heap ceiling was hit and the VM was interrupted. |
+| `sdk budget exceeded` | The run ran out of calls, sends or bridge bytes. |
+| `cancelled` | Joro stopped the run. |
+| `capability denied` | The run ended on an uncaught denial. Reported separately because the fix is a grant or a scope rule, not a change to the script. |
+| `runtime failure` | Joro's fault, not the script's: a compile failure, an unusable entry point, a result that will not serialize. |
+| `worker lost` | The worker died without reporting, usually the operating system reclaiming it for memory. |
+
+### Limits
+
+Every limit has a default and a ceiling. **A zero takes the default, and a value over the ceiling is clamped down rather than rejected** — these arrive from a caller that may be a language model, and the useful answer to `timeoutMs: 600000` is a 60-second run, not an argument error that costs a turn.
+
+| Limit | Default | Ceiling |
+|---|---|---|
+| Timeout | 25 s | 60 s |
+| Memory | 64 MB | 256 MB |
+| SDK calls | 100 | 500 |
+| Sending calls | 25 | 100 |
+| Log output | 256 KB | 1 MB |
+| Return value | 128 KB | 1 MB |
+| Bridge bytes in | 2 MB | 8 MB |
+| Bridge bytes out | 8 MB | 32 MB |
+
+Sending calls are counted **in addition to** total calls, so an `http.resend` spends one of each. The two counters exist because the cost of a read is context and the cost of a send is traffic against someone's target.
+
+Fixed alongside them: a program is capped at 256 KB, a run may make 1000 storage operations, and **two runs execute at once** — each active run holds two of the automation registry's eight global concurrency slots.
+
+## Writing a script
+
+A program is a classic script that defines an entry point. There are no ES modules.
+
+```javascript
+async function run(ctx) {
+  const stats = await joro.history.stats({})
+  console.log(stats)
+  return { checked: ctx.input?.host ?? 'everything' }
+}
+```
+
+Whatever `run` returns is the result, serialized as JSON. An arrow function assigned to `run` works too — entry resolution runs inside your own scope rather than looking for a global.
+
+`ctx` carries:
+
+- `ctx.run` — `{id, startedAt}`
+- `ctx.trigger` — `{type}`, plus the event payload for a triggered run
+- `ctx.input` — whatever JSON was passed in
+- `ctx.automation` — `{id, version}`, present only for an installed automation
+
+**Bundle your dependencies.** The only importable module is `@joro/sdk`, whose import is erased before the program runs; importing anything else is an error that names it rather than a silent rewrite that would report a missing variable when the real problem is a missing bundler. The erasure is bounded to code position, so an `export` inside a string or a template survives — the source you read back in the run log is the source that ran.
+
+**`await` is cosmetic.** Every SDK call is synchronous inside the VM, so an `async function run()` whose awaits all resolve from SDK calls has already settled by the time the call returns. `Promise.all` serializes, which is the wanted behaviour anyway. A promise left genuinely pending is reported with an explanation, since the sandbox has no timers or I/O for anything else to resolve it.
+
+## The SDK
+
+`joro` is a frozen global. Every method takes one argument object, returns whatever the capability returns, and **throws on failure** with `err.code` and `err.capability` set. The arguments are identical to the MCP tool of the same name — see [[Automation]] for what each one does, or open the **SDK reference** panel in the editor, which is generated from the running server.
+
+**Most methods return a compact text rendering, not an object.** These capabilities were written for a language model reading the result, so `history.list` hands back a padded table and `http.read` a metadata line followed by bytes. Expect to work in strings — split lines, match with a regular expression, slice — rather than to walk a structure:
+
+```javascript
+const table = await joro.history.list({ status: '5xx', limit: 50 })
+const seqs = table.split('\n')
+  .map((line) => line.match(/^(\d+)\s/))
+  .filter(Boolean)
+  .map((m) => Number(m[1]))
+```
+
+A table's first lines are notes (`n=12/50 off=0 host=target.com`), then a header row, then one row per record, so a leading integer is a reliable way to pick out data rows. Run a method once from the editor and read the output before writing a parser against it.
+
+| JavaScript | Capability |
+|---|---|
+| `joro.instance.get` | `instance.get` |
+| `joro.history.list` / `.stats` / `.highlight` | `history.list`, `history.stats`, `history.highlight` |
+| `joro.sitemap.get` | `sitemap.get` |
+| `joro.scope.get` | `scope.get` |
+| `joro.http.fingerprint` / `.read` / `.search` / `.diff` | `http.fingerprint`, `http.read`, `http.search`, `http.diff` |
+| `joro.http.resend` / `.batch` | `http.resend`, `http.batch` |
+| `joro.websocket.list` | `websocket.list` |
+| `joro.fuzzer.start` / `.status` / `.results` / `.stop` | `fuzzer.*` |
+| `joro.findings.list` / `.get` / `.create` / `.update` | `findings.*` |
+| `joro.notes.list` / `.hosts` / `.create` | `notes.*` |
+| `joro.context.get` / `.clear` | `context.get`, `context.clear` |
+| `joro.intercept.get` / `.list` | `config.intercept.get`, `config.intercept.list` |
+| `joro.detect.rules` / `.config` | `detect.rules.list`, `detect.config.get` |
+
+That is thirty methods, and the table is the whole surface. What is missing is missing on purpose:
+
+- **Match & Replace, Custom Data and noise edits.** A script adding a rewrite rule silently changes your own traffic. Engagement setup is a different job with its own token profile.
+- **Detection writes, including rescan.** Same argument — they change what you see rather than what the script learns.
+- **The scope writes.** A run pins the scope requirement on, and scope is the control that bounds it.
+- **Everything privileged**, and `script.*` itself: a script that can start scripts launders its own budget.
+
+Widening the SDK and widening what a run is authorized to do are the same edit, so a method that exists is granted and a grant that exists is callable.
+
+### joro.storage
+
+A small key/value scratchpad, scoped to the automation's own id. It is the one SDK surface that is not a capability, because there is nothing to authorize — the namespace is bound by Joro rather than passed as an argument, and storage reaches nothing. It is memory, not authority.
+
+```javascript
+await joro.storage.set('seen', [1842, 1843])
+const seen = await joro.storage.get('seen')   // null if unset
+await joro.storage.keys()                     // sorted
+await joro.storage.delete('seen')             // true if it existed
+```
+
+Bounded at 200 keys, 128-character key names, 64 KB per value and 256 KB per automation. Failures throw with `err.code` — `storage_full`, `storage_too_large`, `storage_unavailable`, `invalid_args`.
+
+Storage rides in your project file and **resets when you switch projects**, which is usually what you want: a set of "already tested" IDs from one engagement should not suppress coverage in the next. Only installed automations have a namespace. A one-shot script is told so rather than handed a scratchpad that silently evaporates.
+
+### Globals
+
+`console.log`, `.info`, `.warn`, `.error`, `.debug` and `.trace` write to the run log, against the run's log budget.
+
+`atob(base64)` and `btoa(binary)` are defined in the shim, in JavaScript, because goja ships neither and a lens receives base64. They operate on strings and reach no host function.
+
+## Grants and policy
+
+**A run's grants are the fixed SDK bundle, and they are not intersected with the caller's.** This is the one capability whose authority is not its own: a token holding `instance_get` plus `script_run` can run code that reads history, resends requests and writes findings, because what you authorized was a standard automation surface rather than a list of checkboxes. Grant `script_run` on that understanding.
+
+Policy is the half that still narrows, and it only narrows:
+
+- **Scope enforcement is pinned on**, whatever the launching token says.
+- **Credential visibility is pinned off.** Credential headers are masked in everything the SDK returns.
+- **The host whitelist is inherited verbatim** from the launching token. Without this, leashing a token to one staging host and then granting `script_run` would have silently handed an agent every host in scope.
+
+Grants say what the code may do; policy says where it may reach.
+
+Each run gets its own synthetic token identity, so it gets its own rate budget, its own concurrency slot and its own cookie jar rather than charging a script's reads against the operator's own minute budget. Every SDK call the run makes appears in **Activity** as an ordinary invocation, grouped under the run.
+
+## Installed automations
+
+An installed automation is **three files on disk**, at `~/.joro/automations/<id>/`:
+
+| File | Owner | Holds |
+|---|---|---|
+| `joro.json` | the author | The manifest: what this is, what it is armed for, what budget it asks for. |
+| `<entrypoint>.js` | the author | The program. A real `.js` file you can open in your own editor. |
+| `joro.state.json` | you | Enabled, paused, limit overrides, disabled triggers, host whitelist, lens overrides, revision history. |
+
+Two owners, two files, so author intent and operator intent cannot overwrite each other. Effective limits are the **minimum** of the manifest's and yours, then clamped to the ceilings — an automation can only ever narrow itself, and updating the source never reverts a tab you retitled.
+
+Automations are **machine-global and are deliberately not part of a project file.** A project config is published to teammates, and shipping executable code that runs against the full SDK bundle is the same privilege transfer that keeps `~/.joro/automation.json` out of one. `enabled` is machine-global with them. What an automation *stores* does ride in the project file, as an opaque blob.
+
+Everything is **installed disabled**. Reviewing something means running it before arming it, so you can always run a disabled automation yourself from the editor — an agent holding `script_invoke` cannot.
+
+### The manifest
+
+```json
+{
+  "id": "idor-sweep",
+  "name": "IDOR sweep",
+  "version": "1.0.0",
+  "description": "Resends a captured request across a range of object IDs.",
+  "sdkVersion": "1",
+  "entrypoint": "index.js",
+  "triggers": ["manual", "request.selected"],
+  "limits": { "timeoutMs": 25000, "memoryMb": 64, "maxCalls": 100, "maxSendCalls": 25 },
+  "minIntervalMs": 1000
+}
+```
+
+| Field | Required | Default | Notes |
+|---|---|---|---|
+| `id` | yes | | `^[a-z0-9][a-z0-9_-]*$`, up to 64 characters. Doubles as the directory name, and cannot be changed after install. |
+| `name` | no | the `id` | Up to 80 characters. |
+| `version` | no | `0.0.0` | A free string, up to 32 characters. |
+| `description` | no | | Up to 400 characters. |
+| `sdkVersion` | no | `1` | Must be `1`. Selects the `automation-v1` bundle. |
+| `entrypoint` | no | `index.js` | One bare filename ending `.js`. No directories. |
+| `triggers` | no | `["manual"]` | Each must be a known trigger name. |
+| `limits` | no | | `timeoutMs`, `memoryMb`, `maxCalls`, `maxSendCalls`, `maxLogBytes`, `maxResultBytes`. All requests, never guarantees. |
+| `lens` | no | | `{label, part}`. See below. |
+| `minIntervalMs` | no | 1000 | Shortest gap between triggered runs. |
+
+**A manifest cannot request a capability.** `sdkVersion` selects a Joro-owned bundle, and that indirection is the point: reviewing a package means reading its code, triggers and limits, not auditing a permission matrix it wrote about itself.
+
+`entrypoint` is one filename and multi-file packages are refused, because there is no module loader — bundling is the author's job.
+
+### Installing
+
+From **Settings** → **Automation** → **Automations**:
+
+- **New** opens the editor on a starter script. **Install** writes it.
+- **Import** reads a `.jauto` file — a gzipped JSON envelope carrying a manifest and a source. It **opens the file in the editor rather than installing it**, so you read someone else's code before it exists on disk.
+- **Export** downloads the automation as `<id>-<version>.jauto`.
+- **Uninstall** removes the directory and drops the automation's storage namespace.
+
+An id collision is refused rather than merged. The source is compiled at install time, so a syntax error is reported immediately instead of at first run.
+
+**Updating an enabled automation requires the hash of the source you are replacing.** The editor sends the hash it loaded, so a concurrent edit to something armed and running fails outright rather than silently clobbering. Revisions are recorded as metadata only — `{hash, at, bytes}`, up to 50 of them. What exactly ran is answered by the run log, which keeps source.
+
+There is no registry, no marketplace and no command-line install path.
+
+## The editor
+
+**Settings** → **Automation** → **Automations** lists what is installed: name, id, version, source hash, what it is armed for, and how the last run ended. Per row you can run it once, enable or disable it, export it, or uninstall it.
+
+Opening one gives you a full-pane editor — source on the left with syntax highlighting and folding, the manifest on the right as a form: id (permanent once installed), name, version, description, trigger checkboxes, the lens declaration, minimum interval, limits, and a JSON test input. The collapsible **SDK reference** below them is generated from the running server, so it cannot drift from what the sandbox actually exposes.
+
+**Run** executes the buffer, not what is on disk — an authoring surface that cannot run a draft is not one. The report underneath shows the termination reason, duration, call counts, storage operations, console output and the returned value. It is the same report you get everywhere else a run is started, so a run reads identically wherever it came from.
+
+**Save** writes the manifest and source together.
+
+## Triggers
+
+An automation subscribes to an event by listing it in `triggers`.
+
+| Trigger | Started by | `ctx` carries |
+|---|---|---|
+| `manual` | You, or an agent holding `script_invoke`. | Whatever input was passed. |
+| `request.selected` | You, from History's context menu. | `ctx.input` is `{ref, method, url, host}`. |
+| `detect.finding` | Joro, on new findings. | `ctx.trigger.findings[]` with `id`, `host`, `severity`, `ruleId`. |
+| `fuzzer.complete` | Joro, when a campaign ends. | `ctx.trigger.campaigns[]` with status and counts. |
+| `request.captured` | Joro, as traffic is captured. | `ctx.trigger.requests[]` with `seq`, `method`, `host`, `url`, `status`, `contentType`. |
+
+`callback.interaction` is deliberately absent. Every callback listener is built in [[Listener-Mode]] and scripting is proxy-mode only, so it could never fire, and a trigger that silently never fires is worse than no trigger.
+
+**Every trigger delivers a batch**, which is what makes the traffic trigger affordable at all. One run per interval handles up to 50 events, so there is no process spawn per request. Up to 200 discrete events buffer between runs; past that the oldest are dropped and the count is reported **to the script** as `ctx.trigger.dropped` rather than merely logged.
+
+There are no match expressions, host patterns or severity filters on a trigger. The knobs are which triggers you declare, which you disable, and `minIntervalMs`. Scripts filter their batch in JavaScript, where the logic is visible in the source you reviewed.
+
+Arming an automation starts it at the current head of history, so enabling a `request.captured` watcher does not replay the engagement.
+
+**A traffic-triggered script that sends traffic re-triggers itself**, so Joro closes that loop: a run that made any sends advances its cursor past its own traffic, while a pure watcher advances only as far as it was actually handed. Longer loops — send, detection scans it, new finding, trigger — are caught by a **runaway breaker**: 30 runs in a minute pauses the automation, raises a notification, and records why. Pausing leaves `enabled` alone, so a restart does not re-arm a runaway and re-enabling restores what you meant. A finding an agent reported through `findings_create` never fires `detect.finding`, so an automation client cannot induce a run.
+
+You can disable individual triggers on an installed automation without editing its manifest, and set a per-automation host whitelist bounding where its triggered runs may send. That whitelist applies only when the run has no whitelist of its own, since a token's own leash is the stricter authority.
+
+### Run on a request
+
+`request.selected` is started by you and never by the dispatcher. Declaring it puts the automation in **History**'s right-click menu, under **Run automation**, on both the row and the detail pane. The selected request arrives as `ctx.input`, and the run report opens over the page.
+
+Sends are **not** stripped for `request.selected`. You picked the request and you picked the moment.
+
+## Lenses
+
+A **lens** is an automation that renders a tab beside **Raw** and **Render** in a request or response viewer. Declare one in the manifest:
+
+```json
+"lens": { "label": "JWT", "part": "response" }
+```
+
+`label` is up to 24 characters, because it has to fit a tab. `part` is `request`, `response` or `both`, and defaults to `response`.
+
+The viewer hands the automation the bytes it is already showing as `ctx.input.raw`, base64-encoded, capped at 512 KB with `ctx.input.truncated` set when it was cut. `ctx.input.part` says which half. Return a string, or `{text, language}` where `language` is one of `json`, `html`, `css`, `javascript` or `js` to get syntax highlighting; anything else renders as wrapped plain text.
+
+```javascript
+async function run(ctx) {
+  const bytes = atob(ctx.input.raw)
+  const tokens = bytes.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g) ?? []
+  if (!tokens.length) return 'No JWTs found.'
+
+  const decoded = tokens.map((t) => {
+    const [header, payload] = t.split('.').slice(0, 2)
+      .map((seg) => atob(seg.replace(/-/g, '+').replace(/_/g, '/')))
+    return JSON.stringify({ header: JSON.parse(header), payload: JSON.parse(payload) }, null, 2)
+  })
+
+  return { text: decoded.join('\n\n'), language: 'json' }
+}
+```
+
+Lenses appear in all six viewers that show captured bytes: [[History]], [[Detect]], [[Fuzz]], [[Map]], [[Manipulate]], and the flagged-request modal.
+
+**A lens run has its send capabilities removed.** `joro.http.resend` comes back forbidden rather than merely failing. A lens tab runs on selection, unattended, over bytes you are already looking at — it has no business reaching a target, and that guarantee belongs to the surface rather than to what the client asked for. Its output is rendered and discarded; nothing is stored, and the run is recorded in Activity like any other.
+
+A lens declares no triggers, so enabling one arms nothing. Visibility is the automation's own enable switch rather than a second toggle — and since everything installs disabled, a fresh lens does not appear in every viewer unasked.
+
+**Settings** → **Automation** → **Lenses** lists them with the tab label, which half they apply to, their order, and whether they are shown. Retitling, repointing or reordering a lens here is your override and survives an update to the author's source; clearing a field falls back to the manifest.
+
+## The run log
+
+**Settings** → **Automation** → **Activity** holds **Script runs** beneath the invocation log. Each row is one run: when, who started it, how it ended, call counts and duration. Opening one shows the console output, the returned value, and **the source verbatim**.
+
+Source rather than a hash is deliberate. For an installed automation a hash answers "did this change?", but a one-shot script submitted over MCP has no artifact to compare against, and a hash would leave you holding a fingerprint of code nobody kept. On a tool that sends traffic to a client's systems, reading exactly what an agent ran is the point.
+
+It is a bounded ring of the 50 most recent runs, in memory, gone when the process exits. **Clear** empties it.
+
+The run log is readable from the UI only. A script that could read it would be a lateral channel between tokens.
+
+## What scripting cannot do
+
+There is no network, filesystem, process or module access. `joro` is the only way out, and it reaches exactly the thirty methods above — no configuration writes, no detection writes, no scope writes, nothing privileged, and no way to start another script.
+
+A run cannot widen itself. Limits clamp down, the manifest cannot request a capability, and policy inherited from the launching token only narrows.
+
+A run cannot read the run log, and a one-shot script has no storage namespace.
+
+Finally, the framing that matters, which is the same one [[Automation]] closes on. **The sandbox contains the script; the token is a leash on the agent.** The worker process is a real boundary against code that allocates without bound or loops forever. It is not a boundary against the operator's own machine — anything running as you can already drive Joro's local API directly. What scripting buys is a bounded, audited, reviewable way to hand an agent leverage, with the source kept.
+
+## Related
+
+- [[Automation]] — capability tokens, the MCP server, grants and Activity
+- [[Automation-Examples]] — worked examples, including an installed automation
+- [[Settings]] — the Automation category and its four sub-tabs
+- [[History]] — highlights, and the right-click menu that runs an automation on a request
+- [[Plugins]] — the native extension path, where the platform supports it
+- [[Configuration]] — the launch flags

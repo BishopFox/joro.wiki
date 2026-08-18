@@ -1,6 +1,6 @@
 # Joro Wiki
 
-Joro is a web exploitation framework for penetration testing. It bundles an intercepting HTTP/HTTPS proxy, passive vulnerability detection, blind vulnerability detection, web shell generation, C2 integration, team collaboration, and an MCP server that serves scoped, audited capabilities to a local automation client into a single binary with an embedded web UI. Joro is the MCP server: it embeds no model and makes no outbound AI calls.
+Joro is a web exploitation framework for penetration testing. It bundles an intercepting HTTP/HTTPS proxy, passive vulnerability detection, blind vulnerability detection, web shell generation, C2 integration, team collaboration, a sandboxed JavaScript scripting tier, and an MCP server that serves scoped, audited capabilities to a local automation client into a single binary with an embedded web UI. Joro is the MCP server: it embeds no model and makes no outbound AI calls.
 
 ## Setup
 
@@ -24,8 +24,7 @@ The Joro web UI's top navigation bar, in order. Each page documents the features
 10. [[Interact]]
 11. [[Notes]]
 12. [[Transform]]
-13. [[Plugins]]
-14. [[Settings]]
+13. [[Settings]]
 
 ## Tools
 
@@ -35,7 +34,9 @@ Reached from the app header or [[Settings]] rather than the top navigation bar.
 - [[Testing-Browser]]: launch a browser already proxied through Joro, with no CA install.
 - [[Dead-Drop]]: package captured requests into a file another operator can open.
 - [[Automation]]: issue scoped capability tokens and serve them to a local MCP client.
+- [[Scripting]]: run sandboxed JavaScript against Joro's SDK, and install automations that fire on an event, on a request you pick, or as a viewer tab.
 - [[Automation-Examples]]: worked examples of pointing a constrained agent at Joro.
+- [[Plugins]]: extend Joro with native Go plugins, managed from [[Settings]].
 
 ## C2 Integrations
 

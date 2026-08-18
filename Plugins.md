@@ -2,13 +2,17 @@
 
 Joro supports Go plugins that extend the tool without modifying the core binary. Plugins are shared objects (`.so` on Linux, `.dylib` on macOS) loaded at startup from `~/.joro/plugins/`.
 
+Plugin management lives at **Settings** → **Plugins**. There is no top-level Plugins tab — a plugin can still add one, but managing them is a category of the [[Settings]] page.
+
+Go plugins do not load on Windows or on a build without cgo. Where that rules them out, [[Scripting]] is the extension path that works everywhere.
+
 ## Plugin types
 
 | Type | Description |
 |------|-------------|
 | `exec_provider` | Adds an execution backend to the [[Execute]] tab (its own connect, disconnect, and command flow). |
 | `tab` | Adds a top-level navigation tab with an embedded web UI. |
-| `feature` | Adds a sub-tab within the Plugins page with an embedded web UI. |
+| `feature` | Adds a sub-tab under **Settings** → **Plugins**, beside **Manage**, with an embedded web UI. |
 | `proxy_hook` | Runs inside the proxy request/response pipeline to inspect or modify traffic. |
 | `dashboard` | Replaces the default Dashboard page entirely. Only one dashboard plugin is active at a time. While one is installed, the widget layout editor on [[Settings]] has no effect and says so. |
 | `interact_provider` | Adds a callback source to the [[Interact]] tab alongside the native tokens and XSS probes. Manages its own instances (one per remote server or endpoint) and merges inbound interactions into the unified event feed. |
@@ -17,15 +21,15 @@ Tab, feature, and dashboard plugins serve their UIs inside sandboxed iframes at 
 
 ## Installing a plugin
 
-1. Open the **Plugins** tab in the web UI.
+1. Open **Settings** → **Plugins** → **Manage** in the web UI.
 2. Click upload and select the built plugin file (`.so` or `.dylib`).
-3. Click **Restart Now**. The Plugins page exposes a restart button that gracefully re-executes Joro so the new plugin is picked up.
+3. Click **Restart Now**, which gracefully re-executes Joro so the new plugin is picked up.
 
-After the restart you should see the plugin listed with its name, type, and status.
+After the restart you should see the plugin listed with its name, type, and status. A `feature` plugin appears as a new sub-tab beside **Manage**; a `tab` plugin appears in the header navigation.
 
 ## Managing plugins
 
-From the Plugins tab you can:
+From **Settings** → **Plugins** → **Manage** you can:
 
 - List all loaded plugins and their status.
 - Delete a plugin. A restart is required before it is fully unloaded.

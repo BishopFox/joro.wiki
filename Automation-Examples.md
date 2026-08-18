@@ -109,12 +109,72 @@ this would stop Joro capturing anything. Add an include rule with scope_addrule 
 **The agent cannot choose the engagement.** No capability selects, switches, or names a project — scope writes land in whatever project is active. `instance_get` reports it on the first line:
 
 ```
-joro v1.11.0  proxy=127.0.0.1:8080  project=(unsaved session)
+joro v1.12.0  proxy=127.0.0.1:8080  project=(unsaved session)
 captured=0
 scope=off rules=0
 ```
 
 So load the right project yourself before invoking the agent. The best the agent can do is read that line, compare it against the engagement it was told to work on, and refuse on a mismatch — a prompt-level control, not an enforced one. `(unsaved session)` is worth refusing on outright: with no active project the rule is live but never persisted.
+
+## Example: an installed automation
+
+The two agents above are constrained by what you granted them. An **installed automation** is constrained by code you wrote and read — a different trade, and often the better one for work you repeat. Start Joro with `--automation-scripting`, then open **Settings** → **Automation** → **Automations** and click **New**.
+
+This one sweeps captured traffic for responses that look like they leaked a stack trace, and highlights the rows so you see them while reading History yourself. It sends nothing.
+
+**`joro.json`:**
+
+```json
+{
+  "id": "trace-sweep",
+  "name": "Stack trace sweep",
+  "version": "1.0.0",
+  "description": "Highlights captured responses that look like an unhandled server error.",
+  "sdkVersion": "1",
+  "entrypoint": "index.js",
+  "triggers": ["manual"]
+}
+```
+
+**`index.js`:**
+
+```javascript
+const SIGNS = [/at [\w.$]+\(.*\.java:\d+\)/, /Traceback \(most recent call last\)/, /\bat .*\.cs:line \d+/]
+
+async function run(ctx) {
+  const host = ctx.input?.host
+  const table = await joro.history.list({ status: '5xx', limit: 200, ...(host ? { host } : {}) })
+
+  // Rows are space-padded text, preceded by a note line and a header. A leading
+  // integer is the seq, and is what every other capability addresses a request by.
+  const seqs = table.split('\n')
+    .map((line) => line.match(/^(\d+)\s/))
+    .filter(Boolean)
+    .map((m) => Number(m[1]))
+
+  const hits = []
+  for (const seq of seqs) {
+    const body = await joro.http.read({ ref: seq, part: 'resp', section: 'body', length: 8192 })
+    if (!SIGNS.some((re) => re.test(body))) continue
+
+    await joro.history.highlight({ ref: seq, color: 'red' })
+    hits.push(seq)
+  }
+
+  console.log(`${hits.length} of ${seqs.length} candidates highlighted`)
+  return { hits }
+}
+```
+
+Three things about it are worth copying. It filters server-side with `status: '5xx'` rather than pulling every row and testing in JavaScript, which is the difference between one call and a budget spent on rows it was going to discard. It reads a bounded prefix of each body rather than the whole thing, because a run has a byte budget across every call it makes and a handful of large responses will exhaust it. And it returns the hits instead of only logging them, so the run report is something you can act on and an agent invoking it through `script_invoke` gets a value rather than prose.
+
+Note what `http.read` returns: a metadata line followed by the bytes, as one string. Most of the SDK is like this — these capabilities were written for a model reading the output, so you match against text rather than walking an object. Run a method once from the editor and read what comes back before writing a parser against it.
+
+**Run** executes the buffer without installing anything, which is how you test a draft — the report underneath shows the console line, the returned value, and how the run ended. Set **Test input** to `{"host": "target.com"}` to exercise the filter. When it does what you want, **Install** writes it to `~/.joro/automations/trace-sweep/`.
+
+It installs **disabled**, which is deliberate: everything is reviewed before it is armed. For a `manual` automation that only affects whether an agent holding `script_invoke` may call it — you can always run a disabled one yourself from the editor.
+
+To make it fire on its own, add `"request.captured"` to `triggers` and enable it. Read [[Scripting]] first on what changes when you do: runs arrive batched rather than one per request, a script that sends can re-trigger itself, and a runaway is broken by pausing the automation rather than by anything you have to notice.
 
 ## Writing the skill
 

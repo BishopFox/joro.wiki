@@ -7,7 +7,7 @@ The **Interact** tab is home to Joro's out-of-band detection tooling: callback *
 Interact needs somewhere to receive out-of-band traffic from targets. You have two options, and they can be used together:
 
 - **Joro's own listener** running on a host you control. See [[Listener-Mode]] for deployment, then point your proxy at it via **Listener URL** on [[Settings]]. Tokens, XSS probes, and interactions all flow through this listener.
-- **Interactsh**, provided by the `interactsh` example plugin. Build and install it via the [[Plugins]] tab first; once loaded, its section appears in the Interact tab alongside the native tokens and probes. See the **Interactsh plugin** section below.
+- **Interactsh**, provided by the `interactsh` example plugin. Build and install it from **Settings** → **Plugins** first (see [[Plugins]]); once loaded, its section appears in the Interact tab alongside the native tokens and probes. See the **Interactsh plugin** section below.
 
 Without either source configured, you can look at the tab but nothing will fire.
 

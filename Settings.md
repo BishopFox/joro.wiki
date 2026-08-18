@@ -1,8 +1,8 @@
 # Settings
 
-The **Settings** tab is organized into five categories in a sidebar: **General**, **Appearance**, **Project**, **Testing Browser**, and **Automation**. Changes take effect immediately.
+The **Settings** tab is organized into six categories in a sidebar: **General**, **Appearance**, **Project**, **Testing Browser**, **Plugins**, and **Automation**. Changes take effect immediately.
 
-The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]]. Automation is neither: capability tokens are tied to the machine, but stored apart from both configs so a grant set never travels with an exported project or a saved snapshot.
+The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]]. Plugins and Automation are neither: both are tied to the machine. Capability tokens and installed automations are stored apart from both configs, so a grant set or a piece of executable code never travels with an exported project or a saved snapshot.
 
 ## Proxy
 
@@ -32,14 +32,14 @@ When you apply an update, Joro upgrades itself in place and re-execs:
 - A binary installed from a release downloads the matching release archive from GitHub and swaps itself out.
 - A binary running from a git checkout runs `git pull && make build`.
 
-The [[Plugins]] page exposes a **Restart Now** button that uses the same re-exec, which you also need after adding or removing a plugin.
+**Settings** → **Plugins** → **Manage** exposes a **Restart Now** button that uses the same re-exec, which you also need after adding or removing a plugin.
 
 Update checks run in proxy mode only. A [[Listener-Mode]] or [[Team-Server]] instance never checks for or applies updates — upgrade those hosts manually.
 
 ## Appearance
 
 - **Theme**: pick from the available themes. Stored in your browser and applied on page load.
-- **Visible tabs**: uncheck any tab you do not use to hide it from the header navigation. Plugin-provided tabs appear here too.
+- **Visible tabs**: uncheck any tab you do not use to hide it from the header navigation. Top-level tabs added by a `tab`-type plugin appear here too. Plugin management itself is not a tab and is not listed — it is a category of this page.
 - **Dashboard layout**: choose which widgets appear where on the [[Dashboard]], separately for solo and team sessions.
 
 ## Project
@@ -161,13 +161,26 @@ A status line reports which browser was detected, or warns when none was. See [[
 
 The CA is generated on first run and reused across restarts. It lives at `~/.joro/ca.crt` (ECDSA P-256, valid for 10 years).
 
+## Plugins
+
+Plugin management lives here rather than on a tab of its own. The category opens on **Manage**, which lists what is loaded, uploads a built `.so` or `.dylib`, deletes one, and carries the **Restart Now** button that adding or removing a plugin requires.
+
+Beside **Manage** sits one sub-tab per loaded `feature` plugin, each serving its own embedded UI. A `tab`-type plugin is different: it adds a genuine top-level tab to the header, not a sub-tab here.
+
+See [[Plugins]] for the plugin types, how to build one, and what a plugin can reach.
+
 ## Automation
 
-The **Automation** category issues capability tokens and runs Joro's MCP server, which serves a fixed, grant-checked set of Joro operations to a local automation client. It holds the **MCP server** card with its **Enabled** toggle and **Port**, the token table and its editor, and the **Activity** log of every capability call.
+The **Automation** category issues capability tokens, runs Joro's MCP server, and holds the JavaScript automations you have installed. It has four sub-tabs:
 
-The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json` rather than in either config.
+- **Tokens** — the **MCP server** card with its **Enabled** toggle and **Port**, plus the token table and its editor.
+- **Automations** — installed JavaScript automations and the editor that writes them. See [[Scripting]].
+- **Lenses** — the automations that render a tab beside Raw and Render, with the label, half and order you want them in.
+- **Activity** — every capability call, and beneath it the log of sandboxed script runs.
 
-Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit.
+The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json` and installed automations under `~/.joro/automations/`, neither of them in a config.
+
+Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The Automations and Lenses sub-tabs additionally require `--automation-scripting`, and say so when it is absent. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit.
 
 ## Configurations
 
@@ -178,6 +191,8 @@ Joro separates what belongs to you from what belongs to the engagement.
 **Project Config** is the engagement: scope rules, noise patterns, match-and-replace rules, custom data items, notes, highlights, captured history, detection settings and findings, listener URL and team credentials, and any project-scoped plugin state such as Interactsh servers with their correlation IDs. Projects are managed from the **Project** category and saved as `.joro` files — see [[Projects]].
 
 **Automation tokens are in neither.** They live in `~/.joro/automation.json`, at mode `0600`, along with the MCP listener's enabled state and port. A project config is published to teammates, so a grant set and an auto-starting listener riding along would hand over real privilege; a user config round-trips through save, load and export and backfills new defaults by version, which is not behavior security state should inherit. See [[Automation]].
+
+**Installed automations are in neither either**, for the same reason one level up: a project config is published to teammates, and shipping executable code that runs against the full automation SDK is the same transfer of privilege. They live under `~/.joro/automations/`, and are machine-global along with whether each one is enabled. What an automation *stores* through `joro.storage` does ride in the project config, as an opaque blob, and resets when you switch projects. See [[Scripting]].
 
 Loading a config on a machine that does not have one of the referenced plugins installed preserves that plugin's state blob for next time; nothing is silently dropped, and a notice tells you which plugins were affected.
 

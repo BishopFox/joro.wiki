@@ -92,7 +92,7 @@ A corrupt or hand-mangled file disables automation for that run and says so in t
 
 ## Capabilities and grants
 
-There are **45 capabilities**, or 40 without `--automation-privileged`. Thirteen of the forty change something.
+There are **49 capabilities**, or 41 with neither launch flag: `--automation-privileged` adds five, `--automation-scripting` adds three. Fourteen of the forty-one change something.
 
 **Grants are always fully expanded capability IDs. Wildcards do not exist.** An `http.*` written today would silently grant a send-capable capability shipped in a later release. For the same reason, a capability added to Joro after a token was issued is surfaced against that token rather than picked up by it.
 
@@ -102,7 +102,7 @@ In the tables that follow, the flags mean:
 
 - **sends traffic**: emits real requests to a target, and is held to the scope guard.
 - **changes Joro**: alters your proxy, your project, or your records. Every one of these is itemized in Activity.
-- **privileged**: exists only under `--automation-privileged`, and is in no profile.
+- **privileged**: exists only under a launch flag — `--automation-privileged` for execution and C2, `--automation-scripting` for the script capabilities — and is in no profile.
 - **scope-exempt only**: refused unless the token has the scope requirement off and no host whitelist.
 
 ### Orientation and captured traffic
@@ -112,10 +112,13 @@ In the tables that follow, the flags mean:
 | `instance_get` | Describes this instance in one call: version, proxy address, active project, capture count, scope and intercept state, detect state and finding count. | |
 | `history_list` | Lists captured requests as a compact table. Returns no bodies. | |
 | `history_stats` | Counts by status class and by host — the cheapest way to get oriented. | |
+| `history_highlight` | Sets or clears a [row highlight](History#highlights) on a captured request, from the same nine colours you use. | changes Joro |
 | `sitemap_get` | Origins and paths seen in captured traffic, with methods and query parameter names. | |
 | `websocket_list` | Captured WebSocket messages with direction, opcode and a text preview. Binary frames are reported by length only. | |
 
 Every read is bounded, and says so rather than trailing off. A capped table carries a note telling the client the offset to continue from, and a truncated byte range reports the total length alongside what it returned.
+
+`history_highlight` is the one write here, and it is deliberately the weakest kind: it annotates, it does not report. An agent marking rows worth a second look is useful precisely because you see the colours while reading your own History — but a conclusion still belongs in `findings_create` or `notes_create`. Note that a highlight an agent sets appears on your **next** History load rather than live.
 
 ### Scope
 
@@ -224,6 +227,22 @@ These five exist only when Joro was launched with `--automation-privileged`. No 
 
 `exec_webshell` is held to the token's scope and host whitelist exactly as `http_resend` is. **The four `c2_` capabilities are not.** Scope and a host whitelist describe web targets, not your own team server, so checking them would deny every call rather than bound anything — the grant is the only limit on what those reach. Joro says as much in the confirmation you have to clear to add one.
 
+### Scripting
+
+These three exist only under `--automation-scripting`, a separate flag from `--automation-privileged`. They are privileged on the same terms: no profile includes them, each is ticked by hand, and every call is marked privileged in Activity. See [[Scripting]].
+
+| Tool | What it does | Flags |
+|---|---|---|
+| `script_run` | Runs submitted JavaScript in a sandboxed worker process against Joro's SDK, and returns the logs, the return value and how it ended. | privileged, changes Joro |
+| `script_list` | Lists the automations installed on this Joro: id, version, whether you enabled them, what they are armed for, how the last run ended. Never returns source. | privileged |
+| `script_invoke` | Runs an automation you installed and enabled, by id, with input of the agent's choosing. | privileged, changes Joro |
+
+**`script_run` is the one capability whose authority is not its own.** Its run is authorized with a fixed SDK bundle rather than the granting token's capability list, so a token holding only `instance_get` and `script_run` can run code that reads history, resends requests and writes findings. Grant it on that understanding. What the token's own settings still control is *reach*, not permission: the run inherits its host whitelist verbatim, has scope enforcement pinned on, and has credential visibility pinned off, whatever the token says.
+
+It exists because an agent sweeping fifty object IDs otherwise spends fifty round trips of model context doing one `http_resend` at a time.
+
+**`script_list` plus `script_invoke` is the narrower posture, and usually the right one.** It lets an agent run automations you wrote and reviewed without letting it submit code. An agent may invoke only an **enabled** automation; you can always run a disabled one yourself, because reviewing something means running it before arming it.
+
 ## Profiles
 
 A profile fills in a grant list and the token shape it expects. Pick one, then edit freely. Each is built as one job's worth of access, which makes a profile the natural unit for a single-purpose agent — see [[Automation-Examples]].
@@ -234,14 +253,14 @@ A profile fills in a grant list and the token shape it expects. Pick one, then e
 | **Active tester** | 26 | yes | yes | no | 120/min · 4 |
 | **Triage analyst** | 19 | yes | no | no | 120/min · 2 |
 | **Engagement setup** | 16 | no | no | no | 60/min · 2 |
-| **Full operator** | 40 | no | yes | yes | 120/min · 4 |
+| **Full operator** | 41 | no | yes | yes | 120/min · 4 |
 
 **A profile is expanded at creation and is not remembered on the token.** This is the no-wildcards rule one level up: a capability added to a profile in a later release must not retroactively widen a token you issued today. The new capability is surfaced against the token instead.
 
 Two profiles are shaped by constraints worth knowing:
 
 - **Engagement setup** ships the scope writes, so it has to run with the scope requirement off. Because a scope-exempt token's reads are bounded by nothing, it is the one profile that is not built on the read-only base — it is configuration-only and reads no captured traffic at all. It cannot list hosts, so name the ones you want scoped.
-- **Full operator** is every capability except execution and C2, with scope enforcement off so its scope grants work. That means it can reach any host. Issue it for an agent you are watching.
+- **Full operator** is every capability except the privileged ones, with scope enforcement off so its scope grants work. That means it can reach any host. Issue it for an agent you are watching. Because it is built from the registry rather than a fixed list, a launch flag never widens it: execution, C2 and scripting stay out of it whether or not their flags are set.
 
 ## Scope, host whitelist, and credentials
 
@@ -274,6 +293,8 @@ It is called Activity and not an audit log on purpose. It is an in-memory ring o
 
 The same data drives the **Automation Activity** widget on the [[Dashboard]].
 
+Beneath it, **Script runs** logs sandboxed JavaScript runs — one row per run, with the source it ran kept verbatim. See [[Scripting]].
+
 ## What automation cannot do
 
 Issuing tokens, editing grants and controlling the MCP listener can never be capabilities. Those names are reserved, registering one fails outright, a hand-edited file has them stripped on load, and the MCP listener runs on its own mux where the main API's routes do not exist at all. There is no path from a bearer token to token administration.
@@ -284,16 +305,20 @@ Finally, the honest framing: **capability tokens are a leash on the agent, not a
 
 ## Launch flags
 
-Both are set at launch and cannot be changed from the UI, so neither can come on without a restart. See [[Configuration]].
+All three are set at launch and cannot be changed from the UI, so none can come on without a restart. See [[Configuration]].
 
 - `--no-automation` removes the feature entirely: no routes, no token file, no second port. The page then shows only that automation is disabled for this run.
 - `--automation-privileged` makes the execution and C2 capabilities *grantable*. Without it they cannot be listed, granted or invoked, and a grant stored from a previous run is inert.
+- `--automation-scripting` does the same for the three script capabilities. See [[Scripting]].
+
+The last two are separate axes on purpose: web shell execution and C2 are one decision, and handing an agent a scripting sandbox is another. Take either without the other.
 
 ## Related
 
 - [[Automation-Examples]] — worked examples: a read-only recon agent and a scope-setup agent, with the token and client files for each
+- [[Scripting]] — the JavaScript sandbox behind `script_run`, and the automations you can install and arm yourself
 - [[Settings]] — the Automation category, and the scope and filtering rules an agent's sends are checked against
-- [[History]] — where an agent's sends land, alongside your own traffic
+- [[History]] — where an agent's sends land, alongside your own traffic, and the highlights it can set
 - [[Detect]] — findings an agent records or re-grades, and the rules it can edit
 - [[Projects]] — automation tokens are deliberately not part of a project file
 - [[Configuration]] — the two launch flags

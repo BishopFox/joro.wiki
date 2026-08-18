@@ -33,7 +33,7 @@ A handful of commands are handled by Joro — listing callbacks, selecting one, 
 
 The Execute tab is extensible. A plugin of type `exec_provider` can register itself as an additional backend and appear in the backend picker alongside web shell and Sliver. Each provider defines its own connect/disconnect flow and command dispatch, with a UI form auto-generated from the provider's config schema.
 
-Install plugins and manage their lifecycle from [[Plugins]]. Once an exec provider plugin is loaded, picking it here shows its configuration form (any fields the plugin declares), a connect button, and the same terminal pane used for the built-in backends.
+Install plugins and manage their lifecycle from **Settings** → **Plugins** (see [[Plugins]]). Once an exec provider plugin is loaded, picking it here shows its configuration form (any fields the plugin declares), a connect button, and the same terminal pane used for the built-in backends.
 
 ## Switching backends
 

@@ -18,15 +18,16 @@
 10. [[Interact]]
 11. [[Notes]]
 12. [[Transform]]
-13. [[Plugins]]
-14. [[Settings]]
+13. [[Settings]]
 
 **Tools**
 - [[Projects]]
 - [[Testing-Browser]]
 - [[Dead-Drop]]
 - [[Automation]]
+- [[Scripting]]
 - [[Automation-Examples]]
+- [[Plugins]]
 
 **C2 Integrations**
 - [[Sliver-C2]]

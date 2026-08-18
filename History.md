@@ -21,6 +21,16 @@ The Content filter is where you go for "show me every response that mentions `Se
 
 The content and extension filters persist across reloads. Method and status deliberately do not: a status filter silently restored from a previous session looks exactly like the proxy having stopped capturing.
 
+## Highlights
+
+Right-click a row and pick **Highlight** to tint it, or **Clear Highlight** to remove one. The nine colours are Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink and Gray, and they mean whatever you decide — Joro attaches no semantics to them.
+
+A highlight is a marker, not a record. It survives in the engagement rather than in the browser: highlights are saved into the project file, published with a shared project, and cleared when you start a new empty project. See [[Projects]]. When a conclusion needs to outlive the colour, write it up in [[Notes]] or record it in [[Detect]].
+
+An automation client granted `history_highlight` can set and clear these too, which is a convenient way to have an agent mark rows worth a second look while you read your own History. **An agent's highlight appears on your next History load rather than live**, so a colour you did not set may show up after a reload.
+
+The same right-click menu carries **Run automation** when you have an installed automation that declares the `request.selected` trigger. Picking one runs it against that request and opens the result over the page — see [[Scripting]].
+
 ## Request and response detail
 
 Click any row to open the full request and response with syntax highlighting. Headers and body are shown separately. Large bodies are rendered with the appropriate formatter (JSON, HTML, XML, form data).
@@ -53,3 +63,5 @@ Deleting a host or endpoint from [[Map]] also removes the underlying requests fr
 - [[Intercept]] to pause requests and responses before they leave the proxy.
 - [[Manipulate]] to replay any captured request with modifications.
 - [[Dead-Drop]] to package requests into a file for another operator.
+- [[Scripting]] to run an automation over a request you picked, or add a lens tab beside Raw and Render.
+- [[Automation]] for the capability an agent needs to highlight a row, and where its own sends land.
