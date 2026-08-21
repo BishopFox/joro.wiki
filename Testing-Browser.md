@@ -32,6 +32,8 @@ With no project loaded, the browser uses a scratch profile that is **wiped when 
 
 **Clear Cookies** in Settings removes cookies from the active project's profile only, leaving history and other site data alone. The browser must be **closed** for this to take effect — Chromium holds the cookie database open and rewrites it on exit, so clearing while it runs is silently undone.
 
+Deleting a project takes its profile with it, with the same caveat: close the browser first, or the profile is left in place. See [[Projects]].
+
 ## Settings
 
 **Settings** → **Testing Browser** holds:

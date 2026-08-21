@@ -9,7 +9,7 @@ Joro starts in an unnamed **Scratch session**. Work you do there is real, but no
 Two entry points:
 
 - The **project switcher** in the app header, labelled with the active project name or *Scratch session*. It lists your projects, and offers **Save project**, **New project**, and **Manage**.
-- **Settings** → **Project**, which holds the full table: project name, request count, note count, file size, last saved time, the **Auto-save** and **Save history** checkboxes, and a **Switch** action per row. **Save**, **New project**, and **Import** sit above it.
+- **Settings** → **Project**, which holds the full table: project name, request count, note count, file size, last saved time, the **Auto-save** and **Save history** checkboxes, and **Switch** and **Delete** actions per row. **Save**, **New project**, and **Import** sit above it.
 
 ## Creating a project
 
@@ -37,6 +37,14 @@ Turn auto-save off for a project when you want explicit control over what gets c
 **Save history** is also on by default. Turning it off omits captured request history from the file, which keeps it small — useful for a long-running engagement where the traffic volume dwarfs everything else. Note that the site map is built from captured requests, so with **Save history** off the site map will not persist either.
 
 Both checkboxes take effect immediately and do not trigger a re-save.
+
+## Deleting a project
+
+**Delete** in the table's Actions column removes a project. The dialog names the project and lists what it holds — requests, notes, findings, and file size. Enter does not confirm it; the button takes a deliberate click.
+
+Deleting removes the project's `.joro`, its metadata sidecar, and its testing-browser profile, so the engagement's cookies and sign-ins do not outlive it. **Close the testing browser first** — while the browser holds the profile open, the profile is left in place, and it stays in `~/.joro/browser-profiles/` until you remove it yourself.
+
+Deleting the **active** project is allowed, and takes nothing out of your session. The file goes and the name goes, but your captured traffic, notes and findings stay exactly where they are, now an unnamed Scratch session. Save it under a new name to keep it, or switch away to discard it. Nothing is recoverable from the deleted file afterwards, so copy it out of `~/.joro/configs/project/` first if the engagement might come back.
 
 ## What a project holds
 

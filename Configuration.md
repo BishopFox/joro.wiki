@@ -32,6 +32,7 @@ Joro is configured via command-line flags at startup. Everything else is managed
 | `--no-automation` | `false` | Disable the automation API and MCP listener entirely — no routes, no token file, no second port. See [[Automation]] |
 | `--automation-privileged` | `false` | Make web shell execution and Sliver/Mythic C2 grantable as automation capabilities. Each still requires an explicit per-capability grant |
 | `--automation-scripting` | `false` | Make the script capabilities grantable, and enable the automation editor. Runs submitted JavaScript in a sandboxed worker process against Joro's SDK. Each still requires an explicit per-capability grant. See [[Scripting]] |
+| `--automation-commands` | `false` | Allow installed **command** automations to run a local operating-system command, on a trigger or as a lens. Grants nothing to a token — no capability sits behind it, and only automations you installed yourself can use it. See [[Scripting#local-commands]] |
 | `--version`, `-v` |  | Print version and exit |
 | `--build-plugin` |  | Build a plugin from the given source directory and exit |
 | `--install` | `false` | Copy the built plugin to `~/.joro/plugins/` (use with `--build-plugin`) |
@@ -81,7 +82,15 @@ The MCP listener itself is still off until you enable it and issue a token. See 
 ./joro --automation-scripting
 ```
 
-The two automation flags are separate axes: this one enables the scripting sandbox and the automation editor, and grants nothing toward web shell execution or C2. Take either without the other, or both together. See [[Scripting]].
+The automation flags are separate axes: this one enables the scripting sandbox and the automation editor, and grants nothing toward web shell execution or C2. Take any without the others, or all together. See [[Scripting]].
+
+**Proxy mode with local command automations:**
+
+```bash
+./joro --automation-commands
+```
+
+Command automations run local tools against captured traffic. Without this flag they install and list but do not run. It is not a grant: no automation token can reach a command automation, whatever it holds. See [[Scripting#local-commands]].
 
 **Build and install a plugin:**
 

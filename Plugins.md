@@ -31,9 +31,17 @@ After the restart you should see the plugin listed with its name, type, and stat
 
 From **Settings** → **Plugins** → **Manage** you can:
 
-- List all loaded plugins and their status.
-- Delete a plugin. A restart is required before it is fully unloaded.
+- List all plugins and their status.
+- Delete a plugin, optionally taking its stored data with it.
 - Trigger a graceful restart at any time with **Restart Now**.
+
+A file that fails to load is listed too, with a dash for its name and **Error** as its status; hover the status for the reason. This is where a plugin built against the wrong toolchain shows up, and you can delete it from the same table.
+
+### Deleting a plugin
+
+**Delete** removes the plugin file from `~/.joro/plugins/` after a confirmation naming the file. The confirmation offers to also delete the plugin's stored data at `~/.joro/plugin-data/<name>/`, off by default — leave it unticked to keep the plugin's API keys and state for a later reinstall. Plugin state saved inside your user and project configs is kept either way, so a config still round-trips through a machine that does not have the plugin.
+
+**Deleting the file does not stop a loaded plugin.** Its row stays, marked **Removed**, and its code, routes and proxy hooks keep working until you restart; the reminder to restart persists until you do. Deleting a file that never loaded takes effect immediately, and its row simply disappears.
 
 ## Building a plugin
 
@@ -70,6 +78,12 @@ Plugin names must match `^[a-z0-9][a-z0-9_-]*$` and cannot be any of the reserve
 ## Isolation
 
 Each plugin gets its own data directory under `~/.joro/plugin-data/{name}/` and its own WebSocket channel for broadcasting events back to the UI. Panics in plugin code are caught and logged so that a faulty plugin cannot bring Joro down.
+
+## Rendering captured data
+
+Values in the capture store are arbitrary bytes from the wire — a URL may hold markup or quotes, and a URL captured in origin-form is stored relative, so `new URL()` throws on it rather than returning a path.
+
+Build cells and labels with `createElement` and `textContent` rather than interpolating a captured value into a markup string. This applies to attribute values as well as text: a quote in a captured value closes an interpolated `title="…"`. `examples/plugins/hello-dashboard` shows the pattern.
 
 ## State persistence
 

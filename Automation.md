@@ -92,7 +92,7 @@ A corrupt or hand-mangled file disables automation for that run and says so in t
 
 ## Capabilities and grants
 
-There are **49 capabilities**, or 41 with neither launch flag: `--automation-privileged` adds five, `--automation-scripting` adds three. Fourteen of the forty-one change something.
+There are **53 capabilities**, or 43 with neither launch flag: `--automation-privileged` adds five, `--automation-scripting` adds five. Sixteen of the forty-three change something.
 
 **Grants are always fully expanded capability IDs. Wildcards do not exist.** An `http.*` written today would silently grant a send-capable capability shipped in a later release. For the same reason, a capability added to Joro after a token was issued is surfaced against that token rather than picked up by it.
 
@@ -104,6 +104,24 @@ In the tables that follow, the flags mean:
 - **changes Joro**: alters your proxy, your project, or your records. Every one of these is itemized in Activity.
 - **privileged**: exists only under a launch flag — `--automation-privileged` for execution and C2, `--automation-scripting` for the script capabilities — and is in no profile.
 - **scope-exempt only**: refused unless the token has the scope requirement off and no host whitelist.
+
+### Argument conventions
+
+Three conventions hold across the catalog rather than per tool.
+
+**A captured request is named by `seq`.** Every capability that takes one uses `seq`, and a list of them `seqs` — the sequence number History shows. The older name `ref` is **no longer accepted**: it was renamed, not aliased, so a client still sending `ref` gets an error rather than a silent misread. Affected: `http_read`, `http_search`, `http_diff`, `http_resend`, `http_batch`, `history_highlight` and `fuzzer_start`.
+
+**`host` on a listing is a case-insensitive substring.** `acme` matches `app.acme.com`, and a full FQDN works too, with or without a port. The exception is `detect_rescan`, whose `host` is matched exactly, so pass a whole host as `history_stats` reports it.
+
+An empty listing says which kind of empty it is, rather than returning nothing and leaving a mistyped host to read as an empty capture store. It distinguishes nothing captured yet, a host that matched with other filters emptying the result, and a host that matches nothing captured — naming up to ten hosts that do exist, with `history_stats` for the rest.
+
+**An unknown argument is answered with a suggestion** when one is close enough:
+
+```
+unknown field "ref" — did you mean "seq"?
+```
+
+Matching ignores case and separators, so `max_matches` and `MaxMatches` both resolve to `maxMatches`. Two equally close candidates produce no suggestion rather than a wrong one, and the accepted names are not listed back — every capability already publishes a complete input schema.
 
 ### Orientation and captured traffic
 
@@ -143,8 +161,15 @@ What you accept by granting these: scope is the interception decision, not a dis
 | `notes_list` | Reads engagement notes, optionally for one host. | |
 | `notes_hosts` | Lists the hosts that have notes. | |
 | `notes_create` | Appends a note, attributed to `agent:` plus the token name. | changes Joro |
+| `notes_delete` | Withdraws a note the agent itself filed, by ID. | changes Joro |
+| `findings_delete` | Deletes a finding the agent itself reported, or clears every finding marked a false positive. | changes Joro |
 
-These writes are additive on purpose. There is no `notes_update`, no `notes_delete`, and no `findings_delete` — an agent can add to your records and re-grade a finding, but it cannot remove what you wrote.
+**Deletion is bounded rather than absent.** An agent can withdraw its own records and clear noise you have already dismissed; it cannot remove what you wrote.
+
+- `notes_delete` refuses any note not attributed to the calling token, and authorship cannot be spoofed — it is read from the stored note, not from the caller. `notes_list` shows who filed each one.
+- `findings_delete` takes either one finding the agent reported through `findings_create`, or — with `falsePositives` — every finding currently marked a false positive, whoever reported it. A live scanner finding is refused, with instructions to mark it with `findings_update` first. Deletion leaves no record, so the mark is the better move when the conclusion is worth keeping.
+
+There is still no `notes_update`: a note is withdrawn and refiled rather than edited in place.
 
 Note that `findings_list` leaves out Info severity unless it is asked for by name, which keeps a backlog of low-signal matches from crowding out the rest.
 
@@ -215,6 +240,8 @@ Rescanning is purely additive: findings dedupe by identity, your existing triage
 
 ### Command execution and C2
 
+These are **remote** execution capabilities: a command run on a target host through a web shell Joro deployed there, and commands issued to your C2 server. For running a command on **your own machine**, see [[Scripting#local-commands]] — a separate feature, not a capability, and no token can reach it.
+
 These five exist only when Joro was launched with `--automation-privileged`. No profile includes them, each has to be ticked deliberately, and every call is marked as privileged in Activity.
 
 | Tool | What it does | Flags |
@@ -229,19 +256,27 @@ These five exist only when Joro was launched with `--automation-privileged`. No 
 
 ### Scripting
 
-These three exist only under `--automation-scripting`, a separate flag from `--automation-privileged`. They are privileged on the same terms: no profile includes them, each is ticked by hand, and every call is marked privileged in Activity. See [[Scripting]].
+These five exist only under `--automation-scripting`, a separate flag from `--automation-privileged`. They are privileged on the same terms: no profile includes them, each is ticked by hand, and every call is marked privileged in Activity. See [[Scripting]].
 
 | Tool | What it does | Flags |
 |---|---|---|
 | `script_run` | Runs submitted JavaScript in a sandboxed worker process against Joro's SDK, and returns the logs, the return value and how it ended. | privileged, changes Joro |
+| `script_install` | Stores a script as an installed automation, so it outlives the session and you can read, edit, arm or remove it. | privileged, changes Joro |
+| `script_replace` | Replaces the code of an automation already stored here, by id. | privileged, changes Joro |
 | `script_list` | Lists the automations installed on this Joro: id, version, whether you enabled them, what they are armed for, how the last run ended. Never returns source. | privileged |
 | `script_invoke` | Runs an automation you installed and enabled, by id, with input of the agent's choosing. | privileged, changes Joro |
 
-**`script_run` is the one capability whose authority is not its own.** Its run is authorized with a fixed SDK bundle rather than the granting token's capability list, so a token holding only `instance_get` and `script_run` can run code that reads history, resends requests and writes findings. Grant it on that understanding. What the token's own settings still control is *reach*, not permission: the run inherits its host whitelist verbatim, has scope enforcement pinned on, and has credential visibility pinned off, whatever the token says.
+**`script_run` is the one capability whose authority is not its own.** Its run is authorized with a fixed SDK bundle rather than the granting token's capability list, so a token holding only `instance_get` and `script_run` can run code that reads history, resends requests and writes findings. Grant it on that understanding. What the token's own settings still control is *reach*, not permission: the run inherits the token's host whitelist, scope requirement and credential setting verbatim.
 
 It exists because an agent sweeping fifty object IDs otherwise spends fifty round trips of model context doing one `http_resend` at a time.
 
 **`script_list` plus `script_invoke` is the narrower posture, and usually the right one.** It lets an agent run automations you wrote and reviewed without letting it submit code. An agent may invoke only an **enabled** automation; you can always run a disabled one yourself, because reviewing something means running it before arming it.
+
+`script_invoke` never runs a command automation, whatever it holds. See [[Scripting#local-commands]].
+
+**`script_install` adds durability, not execution authority.** What it writes arrives **disabled**: the triggers it declares are a request rather than an arming, `script_invoke` refuses it until you enable it, and only you can change that. An id that already exists is refused rather than overwritten, the source is compiled before it is stored so a syntax error never lands on disk, and no agent can read any installed automation's source back — including its own. An agent may hold at most 32 packages of its own. It cannot install a command automation.
+
+**`script_replace` is a separate grant**, so you can permit storing something new without permitting rewrites. It works only on an automation you do **not** currently have enabled, and requires the `sourceHash` from `script_list` — a stale hash is refused rather than clobbering a revision the agent never saw. The replacement stays disabled. Note how wide the rest of it is: any *disabled* automation can be replaced, including one you wrote yourself and left switched off.
 
 ## Profiles
 
@@ -250,10 +285,12 @@ A profile fills in a grant list and the token shape it expects. Pick one, then e
 | Profile | Grants | Scope required | Sends | Credentials | Limits |
 |---|---|---|---|---|---|
 | **Recon (read-only)** | 14 | yes | no | no | 60/min · 2 |
-| **Active tester** | 26 | yes | yes | no | 120/min · 4 |
-| **Triage analyst** | 19 | yes | no | no | 120/min · 2 |
+| **Active tester** | 28 | yes | yes | no | 120/min · 4 |
+| **Triage analyst** | 21 | yes | no | no | 120/min · 2 |
 | **Engagement setup** | 16 | no | no | no | 60/min · 2 |
-| **Full operator** | 41 | no | yes | yes | 120/min · 4 |
+| **Full operator** | 43 | no | yes | yes | 120/min · 4 |
+
+**Triage analyst** also clears away its own entries and dismissed noise, so it carries `findings_delete` and `notes_delete` alongside the writes.
 
 **A profile is expanded at creation and is not remembered on the token.** This is the no-wildcards rule one level up: a capability added to a profile in a later release must not retroactively widen a token you issued today. The new capability is surfaced against the token instead.
 
@@ -275,7 +312,8 @@ If a token that can send is active while scope is off or has no rules, the page 
 With **Show credential header values** off, the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key`, `X-Auth-Token`, `X-Csrf-Token` and `X-Xsrf-Token` are masked wherever bytes are returned:
 
 - Masking is length-preserving, so `http_read`'s offsets stay aligned with `http_search` and the History Raw tab.
-- Masked output always carries a `redacted:` line naming what was hidden. A silent mask reads as an absent header, and an agent would report an authenticated endpoint as unauthenticated.
+- Masked output names what was hidden: a tool gets a `redacted:` line, a script gets a `redacted` array. A silent mask reads as an absent header, and an agent would report an authenticated endpoint as unauthenticated.
+- Either names only the withheld values inside the bytes that call returned. A response-only read never names a header the request carried, and a body read names nothing at all.
 - `http_search` masks **before** matching, so it cannot be turned into an extraction oracle.
 - `http_diff` redacts these regardless of the setting. It reports presence and change, which is all a diff needs, and a diff is exactly where a live session token would otherwise be copied into a model's context.
 
@@ -299,19 +337,20 @@ Beneath it, **Script runs** logs sandboxed JavaScript runs — one row per run, 
 
 Issuing tokens, editing grants and controlling the MCP listener can never be capabilities. Those names are reserved, registering one fails outright, a hand-edited file has them stripped on load, and the MCP listener runs on its own mux where the main API's routes do not exist at all. There is no path from a bearer token to token administration.
 
-Beyond that, some omissions are deliberate rather than pending: excluding, removing or disabling scope rules; forwarding or dropping an intercepted message; turning Match & Replace, Custom Data or the noise filter on and off; sending a WebSocket frame; deleting a note or a finding; purging findings on a rescan.
+Beyond that, some omissions are deliberate rather than pending: excluding, removing or disabling scope rules; forwarding or dropping an intercepted message; turning Match & Replace, Custom Data or the noise filter on and off; sending a WebSocket frame; deleting a note filed by anyone else; deleting a live finding you have not dismissed; editing a note in place; purging findings on a rescan.
 
 Finally, the honest framing: **capability tokens are a leash on the agent, not a sandbox on the machine.** Joro's local API already admits any non-browser client running as you, and any such process can read `~/.joro/automation.json`. What a token buys you is scoping, a record, and a kill switch for the agent you chose to run.
 
 ## Launch flags
 
-All three are set at launch and cannot be changed from the UI, so none can come on without a restart. See [[Configuration]].
+All four are set at launch and cannot be changed from the UI, so none can come on without a restart. See [[Configuration]].
 
 - `--no-automation` removes the feature entirely: no routes, no token file, no second port. The page then shows only that automation is disabled for this run.
 - `--automation-privileged` makes the execution and C2 capabilities *grantable*. Without it they cannot be listed, granted or invoked, and a grant stored from a previous run is inert.
-- `--automation-scripting` does the same for the three script capabilities. See [[Scripting]].
+- `--automation-scripting` does the same for the five script capabilities. See [[Scripting]].
+- `--automation-commands` allows installed **command** automations to run a local operating-system command, on a trigger or as a lens. It grants nothing to a token: no capability sits behind it, and it is reachable only from automations you installed yourself. See [[Scripting#local-commands]].
 
-The last two are separate axes on purpose: web shell execution and C2 are one decision, and handing an agent a scripting sandbox is another. Take either without the other.
+The last three are separate axes on purpose: web shell execution and C2 are one decision, handing an agent a scripting sandbox is another, and letting your own automations run local tools is a third. Take any without the others.
 
 ## Related
 

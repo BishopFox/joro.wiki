@@ -163,7 +163,7 @@ The CA is generated on first run and reused across restarts. It lives at `~/.jor
 
 ## Plugins
 
-Plugin management lives here rather than on a tab of its own. The category opens on **Manage**, which lists what is loaded, uploads a built `.so` or `.dylib`, deletes one, and carries the **Restart Now** button that adding or removing a plugin requires.
+Plugin management lives here rather than on a tab of its own. The category opens on **Manage**, which lists every plugin, uploads a built `.so` or `.dylib`, deletes one, and carries the **Restart Now** button that adding or removing a plugin requires. Files that failed to load are listed alongside the working ones, with the reason on hover, so a plugin built against the wrong toolchain can be removed from the same table.
 
 Beside **Manage** sits one sub-tab per loaded `feature` plugin, each serving its own embedded UI. A `tab`-type plugin is different: it adds a genuine top-level tab to the header, not a sub-tab here.
 
@@ -171,16 +171,17 @@ See [[Plugins]] for the plugin types, how to build one, and what a plugin can re
 
 ## Automation
 
-The **Automation** category issues capability tokens, runs Joro's MCP server, and holds the JavaScript automations you have installed. It has four sub-tabs:
+The **Automation** category issues capability tokens, runs Joro's MCP server, and holds the automations you have installed. It has five sub-tabs:
 
 - **Tokens** — the **MCP server** card with its **Enabled** toggle and **Port**, plus the token table and its editor.
-- **Automations** — installed JavaScript automations and the editor that writes them. See [[Scripting]].
+- **Automations** — installed automations and the editor that writes them, of either kind: a JavaScript script or a local command. See [[Scripting]].
 - **Lenses** — the automations that render a tab beside Raw and Render, with the label, half and order you want them in.
-- **Activity** — every capability call, and beneath it the log of sandboxed script runs.
+- **Settings** — the **Run budget**: four cards covering what a script run gets (**Per run**), what this machine allows scripts (**This Joro**), and the same pair for command automations (**Per command run**, **This Joro (commands)**). Each field shows Joro's default, the most a run may ask for, and any figure you cannot exceed.
+- **Activity** — every capability call, and beneath it the log of script runs.
 
 The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json` and installed automations under `~/.joro/automations/`, neither of them in a config.
 
-Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The Automations and Lenses sub-tabs additionally require `--automation-scripting`, and say so when it is absent. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit.
+Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The Automations and Lenses sub-tabs additionally require `--automation-scripting`, and say so when it is absent; the two command cards on **Settings** are marked *not enabled* until Joro is started with `--automation-commands`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit, and [[Scripting]] for the two kinds of automation and every budget field.
 
 ## Configurations
 

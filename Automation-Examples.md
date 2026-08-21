@@ -109,7 +109,7 @@ this would stop Joro capturing anything. Add an include rule with scope_addrule 
 **The agent cannot choose the engagement.** No capability selects, switches, or names a project — scope writes land in whatever project is active. `instance_get` reports it on the first line:
 
 ```
-joro v1.12.0  proxy=127.0.0.1:8080  project=(unsaved session)
+joro v1.13.0  proxy=127.0.0.1:8080  project=(unsaved session)
 captured=0
 scope=off rules=0
 ```
@@ -154,10 +154,10 @@ async function run(ctx) {
 
   const hits = []
   for (const seq of seqs) {
-    const body = await joro.http.read({ ref: seq, part: 'resp', section: 'body', length: 8192 })
-    if (!SIGNS.some((re) => re.test(body))) continue
+    const body = await joro.http.read({ seq, part: 'resp', section: 'body', length: 8192 })
+    if (!SIGNS.some((re) => re.test(body.text))) continue
 
-    await joro.history.highlight({ ref: seq, color: 'red' })
+    await joro.history.highlight({ seq, color: 'red' })
     hits.push(seq)
   }
 
@@ -168,7 +168,7 @@ async function run(ctx) {
 
 Three things about it are worth copying. It filters server-side with `status: '5xx'` rather than pulling every row and testing in JavaScript, which is the difference between one call and a budget spent on rows it was going to discard. It reads a bounded prefix of each body rather than the whole thing, because a run has a byte budget across every call it makes and a handful of large responses will exhaust it. And it returns the hits instead of only logging them, so the run report is something you can act on and an agent invoking it through `script_invoke` gets a value rather than prose.
 
-Note what `http.read` returns: a metadata line followed by the bytes, as one string. Most of the SDK is like this — these capabilities were written for a model reading the output, so you match against text rather than walking an object. Run a method once from the editor and read what comes back before writing a parser against it.
+Note the two return shapes in play. `http.read` hands back an object, so the bytes are `body.text` and nothing but the bytes — the window's own metadata is in `body.totalLength`, `body.truncated` and the rest. `history.list` and most of the rest of the SDK hand back a text rendering instead, written for a model reading the output, so you match against it as a string. Run a method once from the editor and read what comes back before writing a parser against it.
 
 **Run** executes the buffer without installing anything, which is how you test a draft — the report underneath shows the console line, the returned value, and how the run ended. Set **Test input** to `{"host": "target.com"}` to exercise the filter. When it does what you want, **Install** writes it to `~/.joro/automations/trace-sweep/`.
 
