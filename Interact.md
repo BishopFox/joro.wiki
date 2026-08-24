@@ -32,6 +32,8 @@ Each interaction records:
 - For LDAP: the bind DN and search base object (where JNDI/Log4Shell payloads land)
 - Any response Joro returned
 
+Token hex, probe IDs, payload URLs and domains, and an interaction's source IP and detail line are barred while streamer mode is on — a callback domain read off a stream is a working handle on your listener. See [[Settings]].
+
 ## XSS Hunter probes
 
 A probe is a small JavaScript payload pointed at your callback domain. Paste or inject it into any field that might be rendered unescaped in a victim browser: support tickets, feedback forms, admin panels, user profiles.

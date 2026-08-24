@@ -31,6 +31,8 @@ Each operator runs `./joro` locally in proxy mode. On the **Settings** tab, open
 
 Click **Save**.
 
+The listener URL and team token fields are barred while streamer mode is on, here and on the first-run setup screen and the team server login prompt. Operator nicknames and any connection error the server returned are barred too. See [[Settings]].
+
 ## What becomes shared
 
 Once connected:

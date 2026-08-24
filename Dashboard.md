@@ -4,7 +4,7 @@ The **Dashboard** is the landing tab when you open the Joro UI. It is a configur
 
 ## Widgets
 
-- **Network Graph**: a visual overview of operators, the team server, and C2 sessions, with the associations between them. Proxy mode only.
+- **Network Graph**: a visual overview of operators, the team server, and C2 sessions, with the associations between them. Proxy mode only. Node labels and their hover tooltips — hostnames, addresses, and implant usernames — are barred while streamer mode is on (see [[Settings]]).
 - **Detected Findings**: a summary of passive scan results — a count per severity band plus the most recent findings. Clicking through jumps to [[Detect]] with the filter already applied. Proxy mode only.
 - **Proxy Health**: what the proxy is doing right now — bind address and port, UI port, whether the CA is present, whether a testing browser was detected, requests captured against the buffer size, the active project, both intercept toggles, scope state and rule count, and the upstream SOCKS proxy if one is set. Proxy mode only.
 - **Automation Activity**: capability calls made by automation tokens — calls in the last hour, denied and error counts, active tokens against the total, and the most recent calls. Clicking through jumps to Settings → Automation. See [[Automation]]. Proxy mode only.

@@ -11,6 +11,8 @@ Two entry points:
 - The **project switcher** in the app header, labelled with the active project name or *Scratch session*. It lists your projects, and offers **Save project**, **New project**, and **Manage**.
 - **Settings** → **Project**, which holds the full table: project name, request count, note count, file size, last saved time, the **Auto-save** and **Save history** checkboxes, and **Switch** and **Delete** actions per row. **Save**, **New project**, and **Import** sit above it.
 
+Project names are barred in both while streamer mode is on, along with the names in toasts and confirmation dialogs — a client name in the header is usually the first thing a stream gives away. See [[Settings]].
+
 ## Creating a project
 
 **New project** asks for a name and then what to do with your current session:

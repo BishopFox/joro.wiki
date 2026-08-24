@@ -10,7 +10,7 @@ The **Findings** sub-tab lists everything the scanner has surfaced, one row per 
 
 Filter with the severity and category multi-selects, a host substring, a rule name or ID, and a free-text search across evidence, URL, rule name, and detail. A second row holds the detection on/off pill, **Show false positives**, **From disabled rules**, a **Live**/**Paused** toggle for streaming new findings as they arrive, **Rescan**, and **Clear**.
 
-The count bar above the table shows how many findings are visible out of the total, with a clickable chip per severity band. Clicking a chip toggles that band's visibility rather than isolating it, so you can peel off the noise a band at a time. **Info findings are hidden by default**, though the rules that produce them still run — flip the `info` chip on to see them.
+The count bar above the table shows how many findings are visible out of the total, with a clickable chip per severity band. Clicking a chip toggles that band's visibility rather than isolating it, so you can peel off the noise a band at a time. **Info findings are hidden by default**, though the rules that produce them still run — flip the `info` chip on to see them. Most of the built-in catalog is Info, including every WAF fingerprint, so that chip is the difference between a triage list and a survey of the target's surface.
 
 The table sorts on severity, rule, category, host, URL, occurrence count, and last-seen time. Right-click a row to mark or unmark a false positive, override its severity, delete it, copy the evidence or URL, send the request to [[Manipulate]] or [[Fuzz]], copy it as a curl command, stage it for [[Dead-Drop]], or disable the rule that produced it.
 
@@ -34,13 +34,23 @@ Toggle a rule with its checkbox, or use **Enable all** / **Disable all** on a ca
 
 Open a rule to see its full definition — pattern, target, grouping, content-type and status gates, post-filters, and remediation text. Built-in rules are read-only, but you can change two things on them: whether they are **enabled**, and their **severity**. A severity override applies to findings from the next scan onward. **Reset to defaults** undoes both.
 
+### WAF fingerprints
+
+The catalog carries a large family of WAF signatures: **162 rules covering 88 web application firewalls**, ported from nuclei's Global WAF Detect Matchers with attribution under `third_party/nuclei/`. That is roughly half the built-in catalog by count.
+
+The engine matches one message part per rule, so a vendor that fingerprints in both the body and the headers is two rules. Every vendor has a response-body rule, `waf-<vendor>`, which catches block-page text; 74 of them also have `waf-<vendor>-hdr`, named "… (headers)", over response headers, which catches `Server` and `Set-Cookie` fingerprints on ordinary 200s where no block page ever appears.
+
+All of them are **Info** severity, **Low** confidence, in the **Disclosure** category, and grouped by host — a WAF is one finding per host however many pages carry its signature. That combination is deliberate: knowing what sits in front of a target shapes how you approach it, but it is not a weakness in the target, and a fingerprint per URL would bury everything else.
+
+If they are noise on a given engagement, **Disable all** on the Disclosure category header switches them off — along with the rest of that category, so narrow with the search box first if you want to keep the other Disclosure rules.
+
 ### Categories
 
 - **Secrets** — API keys, tokens, and private key material for cloud providers, SaaS platforms, and payment processors.
 - **Credentials** — usernames and passwords in transit or at rest: credentials in URLs and query strings, database connection strings, and exposed credential files.
 - **PII** — personal data such as email addresses, national identifiers, payment card numbers, and phone numbers.
 - **Access** — administrative and management surfaces reachable on the target: admin panels, authentication challenges, introspection endpoints, and product-specific consoles.
-- **Disclosure** — information the application leaks about itself: stack traces, debug pages, database errors, version fingerprints, internal hostnames and paths, and files that should not be served.
+- **Disclosure** — information the application leaks about itself: stack traces, debug pages, database errors, version fingerprints, internal hostnames and paths, files that should not be served, and the WAF fingerprints described above.
 - **Headers** — security header problems, including missing, weak, or contradictory transport, framing, content-type, and CORS policy.
 - **Cookies** — cookie attribute problems such as missing flags, scope that is too broad, and mismatches between a cookie and the transport carrying it.
 

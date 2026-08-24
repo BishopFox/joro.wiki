@@ -18,6 +18,8 @@ Pick a format, generate the shell, and download or copy the resulting source. Va
 
 Every generated shell includes a fresh UUID auth key. Commands are base64-encoded before being sent to the shell, and the response is decoded automatically when you drive it from the [[Execute]] tab. Save the auth key; you will need it to run commands.
 
+The key is barred while streamer mode is on. Copy still works, so you can save it without reading it — see [[Settings]].
+
 ## Dropper mode
 
 Dropper mode generates a small shell whose only job is to pull down and run a payload from a URL you provide. Choose how the payload runs on the target:

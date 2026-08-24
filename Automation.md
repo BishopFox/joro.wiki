@@ -81,6 +81,8 @@ A **`N not granted →`** link appears when capabilities have shipped that this 
 
 Row actions are **Edit**, **Rotate**, **Enable**/**Disable**, and **Revoke**. Rotating kills the old secret the moment it completes — there is no overlap window, so a client using it fails on its next request. Revoking cannot be undone, but Activity keeps the token's history because the name is recorded on each entry. Rotate, disable and revoke all drop the token's session cookies.
 
+Streamer mode bars token names, the `joro_` prefix display, the MCP endpoint, and the one-time secret and copy-config blob shown after issuing or rotating. Copy still works on a barred value, which is the case that matters here: a one-time secret is shown once and never again, so you can put it on your clipboard while it is barred, but you cannot read it off the screen. See [[Settings]].
+
 ### Where tokens are stored
 
 `~/.joro/automation.json`, mode `0600`, written to a temporary file and renamed. It is deliberately in **neither** the project config nor the user config:

@@ -314,11 +314,15 @@ There is no registry, no marketplace and no command-line install path.
 
 **Settings** → **Automation** → **Automations** lists what is installed: name, id, version, source hash, what it is armed for, and how the last run ended. Per row you can run it once, enable or disable it, export it, or uninstall it.
 
-Opening one gives you a full-pane editor — source on the left with syntax highlighting and folding, the manifest on the right as a form: id (permanent once installed), name, version, description, trigger checkboxes, the lens declaration, minimum interval, limits, and a JSON test input. The collapsible **SDK reference** below them is generated from the running server, so it cannot drift from what the sandbox actually exposes.
+Opening one gives you a full-pane editor — source on the left with syntax highlighting and folding, the manifest on the right as a form: id (permanent once installed), **Kind**, name, version, description, trigger checkboxes, the lens declaration, minimum interval, limits, and a JSON test input. The collapsible **SDK reference** below them is generated from the running server, so it cannot drift from what the sandbox actually exposes.
+
+**Kind** chooses the body: `Sandboxed script` or `Local command`. It is **permanent once installed** — the server refuses a kind change, because the two are confined by entirely different things and swapping one for the other would keep the id, the triggers and the arming while replacing everything they were granted for. Picking `Local command` on an instance started without `--automation-commands` warns you inline rather than refusing: it will install and list, and never run. On an instance started with only `--automation-commands`, the `Sandboxed script` option is the one that is disabled, and everything else in the editor works as described.
 
 **Run** executes the buffer, not what is on disk — an authoring surface that cannot run a draft is not one. The report underneath shows the termination reason, duration, call counts, storage operations, console output and the returned value. It is the same report you get everywhere else a run is started, so a run reads identically wherever it came from.
 
-**Save** writes the manifest and source together.
+**A command is the exception.** **Run** stays disabled until the package is installed, and then it runs what is stored rather than the form in front of you. There is no draft to execute: a command's program is resolved to an absolute path when you save, so what would run is settled by saving and not by typing.
+
+**Save** writes the manifest and source together. On a command it writes back what the server stored, which is where you watch the bare program name you typed become the absolute path it resolved to.
 
 ## Local commands
 
@@ -496,6 +500,8 @@ The `ctx` column describes a script. A **command** automation receives the same 
 
 **Every trigger delivers a batch**, which is what makes the traffic trigger affordable at all. One run per interval handles up to 50 events, so there is no process spawn per request. Up to 200 discrete events buffer between runs; past that the oldest are dropped and the count is reported **to the script** as `ctx.trigger.dropped` rather than merely logged.
 
+**A command gets the newest event, not the batch.** It has one standard input and one argument list, so fifty events have nowhere to go — Joro hands it the most recent one and jumps its cursor to head, skipping whatever arrived in between. The skipped count still travels in the payload. On `request.captured` this is the difference that matters: a command **samples** traffic at its minimum interval rather than examining all of it, so do not arm one expecting to see every request. A script is the right body for that.
+
 There are no match expressions, host patterns or severity filters on a trigger. The knobs are which triggers you declare, which you disable, and `minIntervalMs`. Scripts filter their batch in JavaScript, where the logic is visible in the source you reviewed.
 
 Arming an automation starts it at the current head of history, so enabling a `request.captured` watcher does not replay the engagement.
@@ -544,6 +550,8 @@ Lenses appear in all six viewers that show captured bytes: [[History]], [[Detect
 
 That guarantee is a grant restriction, so it does not carry to a **command lens**: a command holds no capabilities to remove, and what it reaches is bounded by `--automation-commands` and by what the command itself does. A command lens renders its standard output according to the command block's `output` field.
 
+The Lenses panel says as much whenever one is installed, and the reason is worth keeping in front of you: Joro cannot stop a program reaching the network the way it stops a script, and a lens runs on every matching request you open — a spawn per selection, unattended. **Keep command lenses to filters that only read what they are given.**
+
 A lens declares no triggers, so enabling one arms nothing. Visibility is the automation's own enable switch rather than a second toggle — and since everything installs disabled, a fresh lens does not appear in every viewer unasked.
 
 **Settings** → **Automation** → **Lenses** lists them with the tab label, which half they apply to, their order, and whether they are shown. Retitling, repointing or reordering a lens here is your override and survives an update to the author's source; clearing a field falls back to the manifest.
@@ -551,6 +559,8 @@ A lens declares no triggers, so enabling one arms nothing. Visibility is the aut
 ## The run log
 
 **Settings** → **Automation** → **Activity** holds **Script runs** beneath the invocation log. Each row is one run: when, who started it, how it ended, call counts and duration. Opening one shows the console output, the returned value, and **the source verbatim**.
+
+A command run adds two things. Its **exit code** is shown beside the outcome, amber when non-zero, because a non-zero exit is reported rather than treated as a failure and you are the one who decides what it meant. Beneath the output sits **Files this command wrote** — everything the program left in `{{SCRATCH}}`, one row each with its size and a download link. A file that pushed the run past its artifact budget is still listed, greyed out and marked `dropped, over the artifact budget`, so a missing result reads as a budget you can raise rather than a command that did not write anything.
 
 Source rather than a hash is deliberate. For an installed automation a hash answers "did this change?", but a one-shot script submitted over MCP has no artifact to compare against, and a hash would leave you holding a fingerprint of code nobody kept. On a tool that sends traffic to a client's systems, reading exactly what an agent ran is the point.
 

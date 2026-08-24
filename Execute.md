@@ -7,6 +7,8 @@ The **Execute** tab is a terminal-style interface for running commands on a comp
 3. A callback on a [[Mythic-C2]] server.
 4. Any custom execution backend registered by a plugin (see [[Plugins]]).
 
+Streamer mode bars the `sliver (name) >` and `mythic (name) >` session prompts, the web shell's target URL, path and auth key, and the Mythic URL, username and API token. See [[Settings]].
+
 ## Web shell mode
 
 After you have deployed a generated shell, fill in:

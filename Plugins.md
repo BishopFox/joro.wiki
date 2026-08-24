@@ -85,6 +85,8 @@ Values in the capture store are arbitrary bytes from the wire — a URL may hold
 
 Build cells and labels with `createElement` and `textContent` rather than interpolating a captured value into a markup string. This applies to attribute values as well as text: a quote in a captured value closes an interpolated `title="…"`. `examples/plugins/hello-dashboard` shows the pattern.
 
+**Nothing catches this for you.** Joro serves its own UI under a Content-Security-Policy that forbids inline script, but `/plugin/*` paths are **exempt** — plugin UIs legitimately use inline `<script>`, and every shipped example does. So the policy that would turn a markup-interpolation bug into a blocked script on the main UI does not apply to your page. A plugin that renders captured bytes as HTML is script execution on Joro's own origin, with a captured value from a target you are testing as the source. Build the DOM.
+
 ## State persistence
 
 Plugins can opt into saving their own state inside your named [User or Project Configs](Settings#configurations). User-scoped state (API keys, personal tokens) rides with User Configs; engagement-scoped state (active sessions, instance configs, correlation IDs) rides with Project Configs. Nothing is autosaved — state is only serialized when you explicitly save a config, and only applied when you load one. State blobs for plugins you do not have installed on the current machine are preserved on save/load round-trips, so swapping configs between machines with different plugin sets will not silently drop anything.

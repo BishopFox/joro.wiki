@@ -41,6 +41,11 @@ Update checks run in proxy mode only. A [[Listener-Mode]] or [[Team-Server]] ins
 - **Theme**: pick from the available themes. Stored in your browser and applied on page load.
 - **Visible tabs**: uncheck any tab you do not use to hide it from the header navigation. Top-level tabs added by a `tab`-type plugin appear here too. Plugin management itself is not a tab and is not listed — it is a category of this page.
 - **Dashboard layout**: choose which widgets appear where on the [[Dashboard]], separately for solo and team sessions.
+- **Streamer mode**: replaces identifying values with black bars so you can demo or stream without exposing your setup. Toggle it from the crossed-out eye in the header, from here, or with `Ctrl/Cmd+Shift+.` — the header icon lights up while it is on. The shortcut is ignored while a text field or a code editor has focus, so it never fires mid-sentence. Stored in your browser like the theme, so it survives a reload and never travels to teammates in a project or shared config.
+
+  What it bars is your infrastructure and the engagement's configuration: the network graph's node labels and tooltips, proxy health, connection and listener config, project and operator names, callback tokens, probe IDs, payload URLs and domains, C2 addresses, the auth key on [[Generate]], automation token names and one-time secrets, the MCP endpoint, the SOCKS upstream host and user, a command automation's command line, and local file paths. It also covers **scope rules, noise filter patterns, and Match & Replace rules**. Those describe the target rather than your setup, but a scope list read off a stream tells a viewer exactly what you are engaged to test.
+
+  Captured traffic is **not** covered: [[History]], [[Map]], [[Detect]], the raw request and response viewers, rendered responses, and plugin tabs keep their real values. Redaction is applied when a value is drawn on screen, so it guards against screen capture and shoulder-surfing, not storage — the API, saved projects, and [[Dead-Drop]] exports are unchanged, and a Copy button still puts the real value on your clipboard. That last point matters for a one-time secret such as a new automation token: you can copy it while it is barred, but you cannot read it. A value is barred as it is drawn, so a toast or an error message already on screen when you flip the switch keeps its real text — turn streamer mode on before you start sharing, not after.
 
 ## Project
 
@@ -181,7 +186,7 @@ The **Automation** category issues capability tokens, runs Joro's MCP server, an
 
 The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json` and installed automations under `~/.joro/automations/`, neither of them in a config.
 
-Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The Automations and Lenses sub-tabs additionally require `--automation-scripting`, and say so when it is absent; the two command cards on **Settings** are marked *not enabled* until Joro is started with `--automation-commands`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit, and [[Scripting]] for the two kinds of automation and every budget field.
+Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The Automations and Lenses sub-tabs additionally require at least one of `--automation-scripting` or `--automation-commands`, and name both when neither is present — with only `--automation-commands` you get a working editor, list and run log, and the **Kind** dropdown simply refuses the script half. The two command cards on **Settings** are marked *not enabled* until Joro is started with `--automation-commands`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit, and [[Scripting]] for the two kinds of automation and every budget field.
 
 ## Configurations
 
