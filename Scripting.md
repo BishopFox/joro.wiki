@@ -1,16 +1,16 @@
 # Scripting
 
-**Scripting** runs JavaScript against Joro's automation SDK inside a sandboxed worker process. It exists for the work that is tedious one tool call at a time — sweeping a range of object IDs, comparing fifty responses, walking a list of endpoints — and for extending Joro on platforms where [[Plugins]] cannot load at all.
+**Scripting** is where you write, install and arm automation: JavaScript run against Joro's automation SDK inside a sandboxed worker process, or a local operating-system command run against captured traffic. It exists for the work that is tedious one tool call at a time — sweeping a range of object IDs, comparing fifty responses, walking a list of endpoints — for piping a request into a tool you already have, and for extending Joro on platforms where [[Plugins]] cannot load at all.
 
 There are two ways in. An automation client can submit a program through the `script_run` capability. You can write, install and arm automations yourself from **Settings** → **Automation** → **Scripting**, where they can run on an event, on a request you pick, or as a **lens** that renders a tab beside Raw and Render.
 
-An installed automation comes in two kinds. Most of this page is about the **script** kind, whose body is JavaScript. The **command** kind runs a local operating-system command instead, and shares everything around the body — the store, the editor, triggers, lenses and the run log. See [Local commands](#local-commands).
+An installed automation comes in two kinds, and they share everything around the body — the store, the editor, triggers, lenses and the run log. The **script** kind's body is JavaScript; the sandbox, the SDK, grants and [Visual scripting](#visual-scripting) are about it alone. The **command** kind's body is a program and a list of arguments, and everything specific to it — how it is enabled, what it may be fed, and what bounds it — is under [Local commands](#local-commands).
 
-Scripting is off unless Joro was started with `--automation-scripting`.
+**Each kind has its own launch flag.** `--automation-scripting` is what lets the script kind run, `--automation-commands` the command kind, and **Settings** → **Automation** → **Scripting** needs at least one of the two. Start Joro with only one and you get the whole editor, list and run log — the **Kind** dropdown simply refuses the half you did not enable.
 
 ## Enabling scripting
 
-`--automation-scripting` makes the five `script_*` capabilities grantable. Without it they cannot be listed, granted or invoked, the automation editor says so, and the control-plane routes return a 404 that names the flag rather than leaving you to guess which switch you missed.
+`--automation-scripting` makes the five `script_*` capabilities grantable. Without it they cannot be listed, granted or invoked, the editor's `Sandboxed script` kind is disabled and names the flag, and the script routes return a 404 that names it too rather than leaving you to guess which switch you missed.
 
 It is a **separate axis from `--automation-privileged`**, which means web shell execution and C2 specifically, and from `--automation-commands`, which allows the command kind to run. Take any without the others:
 
@@ -856,9 +856,9 @@ It is a bounded ring of the 50 most recent runs, in memory, gone when the proces
 
 The run log is readable from the UI only. A script that could read it would be a lateral channel between tokens.
 
-## What scripting cannot do
+## What a script cannot do
 
-This section is about the **JavaScript tier**, and none of it describes a command automation. The two differ in exactly the way that matters: a script is confined by a sandbox, and a command is confined by your decision to arm it.
+**Everything in this section is about the script kind.** A command's boundaries are a different list and are stated where the command is: [Enabling commands](#enabling-commands) for what turns it on and what can never reach it, and [Command limits](#command-limits) for what Joro bounds once it can run. The two differ in exactly the way that matters — a script is confined by a sandbox, and a command is confined by your decision to arm it.
 
 There is no network, filesystem, process or module access. `joro` is the only way out, and it reaches exactly the thirty-four methods above — no configuration writes, no detection writes, no scope writes, nothing privileged, and no way to start another script. The one thing a run can send outside the machine is a notification through a webhook you configured and opened to automation, to a destination it is never told.
 
@@ -866,7 +866,11 @@ A run cannot widen itself. Limits clamp down, the manifest cannot request a capa
 
 A run cannot read the run log, and a one-shot script has no storage namespace.
 
-Finally, the framing that matters, which is the same one [[Automation]] closes on. **The sandbox contains the script; the token is a leash on the agent.** The worker process is a real boundary against code that allocates without bound or loops forever. It is not a boundary against the operator's own machine — anything running as you can already drive Joro's local API directly. What scripting buys is a bounded, audited, reviewable way to hand an agent leverage, with the source kept.
+## The framing that matters
+
+It is the same one [[Automation]] closes on, and it covers both kinds. **The sandbox contains the script; the token is a leash on the agent.** The worker process is a real boundary against code that allocates without bound or loops forever. It is not a boundary against the operator's own machine — anything running as you can already drive Joro's local API directly. What the script kind buys is a bounded, audited, reviewable way to hand an agent leverage, with the source kept.
+
+**A command keeps the second half of that and drops the first.** There is no sandbox, and there is no token either — no capability sits behind command execution, so nothing an agent holds reaches one. What stands between a local tool and your machine is that you read it and armed it. What you keep instead is the record: the absolute path the program resolved to when you saved, the exact arguments each placeholder landed in, the exit code, the files the run left behind, and a source hash that says which command this was.
 
 ## Related
 

@@ -34,7 +34,7 @@ Reached from the app header or [[Settings]] rather than the top navigation bar.
 - [[Testing-Browser]]: launch a browser already proxied through Joro, with no CA install.
 - [[Dead-Drop]]: package captured requests into a file another operator can open.
 - [[Automation]]: issue scoped capability tokens and serve them to a local MCP client.
-- [[Scripting]]: run sandboxed JavaScript against Joro's SDK, and install automations that fire on an event, on a request you pick, or as a viewer tab.
+- [[Scripting]]: install automations that fire on an event, on a request you pick, or as a viewer tab — sandboxed JavaScript against Joro's SDK, or a local command run against captured traffic.
 - [[Webhooks]]: post to a chat client or a machine receiver when a finding, a matching response, a finished campaign or a completed automation says something worth knowing.
 - [[Automation-Examples]]: worked examples of pointing a constrained agent at Joro.
 - [[Plugins]]: extend Joro with native Go plugins, managed from [[Settings]].

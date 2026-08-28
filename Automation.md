@@ -373,9 +373,9 @@ The middle three are separate axes on purpose: web shell execution and C2 are on
 ## Related
 
 - [[Automation-Examples]] — worked examples: a read-only recon agent and a scope-setup agent, with the token and client files for each
-- [[Scripting]] — the JavaScript sandbox behind `script_run`, and the automations you can install and arm yourself
+- [[Scripting]] — the JavaScript sandbox behind `script_run`, and the script and command automations you can install and arm yourself
 - [[Settings]] — the Automation category, and the scope and filtering rules an agent's sends are checked against
 - [[History]] — where an agent's sends land, alongside your own traffic, and the highlights it can set
 - [[Detect]] — findings an agent records or re-grades, and the rules it can edit
 - [[Projects]] — automation tokens are deliberately not part of a project file
-- [[Configuration]] — the two launch flags
+- [[Configuration]] — the five launch flags
