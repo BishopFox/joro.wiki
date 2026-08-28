@@ -33,6 +33,8 @@ Joro is configured via command-line flags at startup. Everything else is managed
 | `--automation-privileged` | `false` | Make web shell execution and Sliver/Mythic C2 grantable as automation capabilities. Each still requires an explicit per-capability grant |
 | `--automation-scripting` | `false` | Make the script capabilities grantable, and enable the automation editor. Runs submitted JavaScript in a sandboxed worker process against Joro's SDK. Each still requires an explicit per-capability grant. See [[Scripting]] |
 | `--automation-commands` | `false` | Allow installed **command** automations to run a local operating-system command, on a trigger or as a lens. Grants nothing to a token — no capability sits behind it, and only automations you installed yourself can use it. See [[Scripting#local-commands]] |
+| `--no-webhooks` | `false` | Disable outbound webhooks entirely — no routes, no `~/.joro/webhooks.json`, and no outbound request from this process. Needs none of the automation flags to be useful, and is not gated by them. See [[Webhooks]] |
+| `--no-plugins` | `false` | Do not load plugins from `~/.joro/plugins/`. They are still listed in [[Settings]] so one can be deleted. This is the way back from a plugin the binary cannot load — see [[Plugins]] |
 | `--version`, `-v` |  | Print version and exit |
 | `--build-plugin` |  | Build a plugin from the given source directory and exit |
 | `--install` | `false` | Copy the built plugin to `~/.joro/plugins/` (use with `--build-plugin`) |
@@ -99,6 +101,14 @@ Command automations run local tools against captured traffic. Without this flag 
 ```
 
 See [[Plugins]] for details.
+
+**Starting after a plugin that will not load:**
+
+```bash
+./joro --no-plugins
+```
+
+A Go plugin is opened before the API server binds, so a plugin this binary cannot load is a Joro that will not boot. This starts without opening any of them, and still lists them in **Settings** → **Plugins** so you can delete the offender. See [[Plugins]].
 
 ## Modes are mutually exclusive
 

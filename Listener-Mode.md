@@ -17,7 +17,7 @@ Listener mode does not serve the web UI. It exposes only a REST API. Your local 
 ./joro --listener --domain callback.example.com --response-ip <listener-ip>
 ```
 
-`--response-ip` is the IP address that will be returned in DNS A record responses, which must be your listener's public IP so that targets resolve the callback domain to the correct host. It defaults to `127.0.0.1`, which is only useful for local testing. You can change it at runtime from the [[Interact]] tab in the proxy UI.
+`--response-ip` is the IP address that will be returned in DNS A record responses, which must be your listener's public IP so that targets resolve the callback domain to the correct host. It defaults to `127.0.0.1`, which is only useful for local testing. It is settled at startup, like `--domain` — there is no runtime override, so getting it wrong means restarting the listener.
 
 On startup you will see:
 

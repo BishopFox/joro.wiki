@@ -35,7 +35,25 @@ From **Settings** → **Plugins** → **Manage** you can:
 - Delete a plugin, optionally taking its stored data with it.
 - Trigger a graceful restart at any time with **Restart Now**.
 
-A file that fails to load is listed too, with a dash for its name and **Error** as its status; hover the status for the reason. This is where a plugin built against the wrong toolchain shows up, and you can delete it from the same table.
+A file that fails to load is listed too, with a dash for its name and **Error** as its status; hover the status for the reason. This is where a plugin built against the wrong toolchain shows up, and you can delete it from the same table. A warning bar also appears above the top navigation on **every** page — naming the file and the reason for one failure, or counting them for several — with a link straight here. Dismiss it and it stays dismissed for the session.
+
+### When a plugin will not load
+
+Joro checks a plugin file **before** opening it, and reports what is wrong in the terms you would fix it in:
+
+- `not a Go plugin (no Go build information)`
+- `not built as a Go plugin (no -buildmode recorded)`
+- `built with -buildmode=<x>, want plugin`
+- `built with go1.X, this joro binary is go1.Y`
+- `built against github.com/BishopFox/joro/sdk vA, this joro binary embeds vB`
+
+Each ends with the command that fixes it: `joro --build-plugin <dir> --install`. A plugin that panics while reporting its own manifest is caught too, and shows as `panic in Manifest: <value>`.
+
+This matters more than a tidy error message. Go opens a plugin with `dlopen`, before the API server binds — so a plugin the binary cannot load used to be a Joro that would not start, with no UI to delete the offender from. **`--no-plugins` is the way back in**: it starts without opening any plugin, still lists every installed file so you can delete one, and marks each row **Disabled**. Restart without the flag when you are done.
+
+Building is stricter for the same reason. `joro --build-plugin` now **refuses** a Go toolchain that does not match the one this binary was compiled with, exits non-zero and writes no `.so` — previously it warned and built something that would never load.
+
+After Joro updates itself it counts the installed plugins that must be rebuilt against the new version and tells you, in the terminal and in the in-app update banner. An update changes the embedded SDK version, so this is the normal case rather than an error.
 
 ### Deleting a plugin
 

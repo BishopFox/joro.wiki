@@ -118,7 +118,7 @@ So load the right project yourself before invoking the agent. The best the agent
 
 ## Example: an installed automation
 
-The two agents above are constrained by what you granted them. An **installed automation** is constrained by code you wrote and read — a different trade, and often the better one for work you repeat. Start Joro with `--automation-scripting`, then open **Settings** → **Automation** → **Automations** and click **New**.
+The two agents above are constrained by what you granted them. An **installed automation** is constrained by code you wrote and read — a different trade, and often the better one for work you repeat. Start Joro with `--automation-scripting`, then open **Settings** → **Automation** → **Scripting** and pick **New ▾** → **Script**.
 
 This one sweeps captured traffic for responses that look like they leaked a stack trace, and highlights the rows so you see them while reading History yourself. It sends nothing.
 
@@ -175,6 +175,14 @@ Note the two return shapes in play. `http.read` hands back an object, so the byt
 It installs **disabled**, which is deliberate: everything is reviewed before it is armed. For a `manual` automation that only affects whether an agent holding `script_invoke` may call it — you can always run a disabled one yourself from the editor.
 
 To make it fire on its own, add `"request.captured"` to `triggers` and enable it. Read [[Scripting]] first on what changes when you do: runs arrive batched rather than one per request, a script that sends can re-trigger itself, and a runaway is broken by pausing the automation rather than by anything you have to notice.
+
+`"request.captured"` fires on **every** proxied request. To narrow it, build a custom trigger in **Settings → Automation → Scripting** — say `request.captured` where the status is `2xx` and the path starts with `/api/` — and name that instead:
+
+```json
+"triggers": ["api-responses"]
+```
+
+The automation then wakes only for the requests that satisfy it. That matters most for a **command** automation, which has one standard input and cannot filter its own batch the way a script can. See [[Scripting#custom-triggers]].
 
 ## Writing the skill
 

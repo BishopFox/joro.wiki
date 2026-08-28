@@ -11,6 +11,8 @@ Interact needs somewhere to receive out-of-band traffic from targets. You have t
 
 Without either source configured, you can look at the tab but nothing will fire.
 
+Neither is configured from this tab. The **Listener URL** is set on [[Settings]] → **Project** → **Team Server**, and the **callback domain** is fixed when the listener starts, by `--domain` — the tab only shows you which domain it is building payloads against, printing `<token>.<not configured>` when there is none.
+
 ## Tokens and interactions
 
 A token is a short hex identifier (48 bits of entropy) that doubles as a subdomain label. Place that subdomain inside any payload whose goal is to make the target reach back out to your infrastructure.

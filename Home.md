@@ -35,6 +35,7 @@ Reached from the app header or [[Settings]] rather than the top navigation bar.
 - [[Dead-Drop]]: package captured requests into a file another operator can open.
 - [[Automation]]: issue scoped capability tokens and serve them to a local MCP client.
 - [[Scripting]]: run sandboxed JavaScript against Joro's SDK, and install automations that fire on an event, on a request you pick, or as a viewer tab.
+- [[Webhooks]]: post to a chat client or a machine receiver when a finding, a matching response, a finished campaign or a completed automation says something worth knowing.
 - [[Automation-Examples]]: worked examples of pointing a constrained agent at Joro.
 - [[Plugins]]: extend Joro with native Go plugins, managed from [[Settings]].
 

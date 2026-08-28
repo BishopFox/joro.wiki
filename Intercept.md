@@ -12,9 +12,17 @@ Turning a phase off releases anything it currently has paused; a paused message 
 
 ## The queue
 
-Paused messages appear in the queue in the order they arrive. Each row is tagged with its direction — an up arrow for a request, a down arrow for a response — and shows the method, the status code for responses, and a live counter of how long it has been waiting, so you can see the auto-forward timeout approaching. Click any entry to open it in the editor.
+Paused messages appear in the queue **oldest first**, and that ordering is a guarantee rather than an accident — the queue no longer reshuffles under you between refreshes. Each row is tagged with its direction — an up arrow for a request, a down arrow for a response — and shows the method, the status code for responses, and a live counter of how long it has been waiting, so you can see the auto-forward timeout approaching. The counter is right from the moment the row appears.
+
+Click any entry to open it in the editor. You rarely have to: the first message to arrive at an empty queue opens itself, and forwarding or dropping one pulls up the oldest remaining message behind it, so a queue can be worked without touching the list. A message arriving while you are reading another never steals the pane, and an explicit click always wins.
+
+Because the pane refills under your pointer, **Forward** and **Drop** are disabled for a fifth of a second whenever a message loads on its own. A held key or a double-click cannot forward something you never saw.
+
+Your edits are kept per message. Clicking away from a half-edited request and coming back finds it as you left it; edits are discarded only when the queue lets that message go.
 
 **Release all** forwards everything currently pending, unmodified. There is no bulk drop.
+
+An empty queue reads **Waiting for requests…**, **Waiting for responses…**, or both, according to which phases you have switched on — so a pane that will never fill is distinguishable from one that is merely quiet. A forward or drop that fails raises a toast rather than doing nothing.
 
 ## Editing and forwarding
 

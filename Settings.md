@@ -1,8 +1,8 @@
 # Settings
 
-The **Settings** tab is organized into six categories in a sidebar: **General**, **Appearance**, **Project**, **Testing Browser**, **Plugins**, and **Automation**. Changes take effect immediately.
+The **Settings** tab is organized into seven categories in a sidebar: **General**, **Appearance**, **Project**, **Testing Browser**, **Plugins**, **Automation**, and **Webhooks**. Changes take effect immediately.
 
-The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]]. Plugins and Automation are neither: both are tied to the machine. Capability tokens and installed automations are stored apart from both configs, so a grant set or a piece of executable code never travels with an exported project or a saved snapshot.
+The split follows what the setting belongs to. General and Appearance are yours and follow you across engagements. Project holds everything specific to the engagement you are working, and is saved into the project file — see [[Projects]]. Plugins, Automation and Webhooks are none of those: all three are tied to the machine. Capability tokens, installed automations and webhook endpoints are stored apart from both configs, so a grant set, a piece of executable code or a signing key never travels with an exported project or a saved snapshot.
 
 ## Proxy
 
@@ -43,7 +43,7 @@ Update checks run in proxy mode only. A [[Listener-Mode]] or [[Team-Server]] ins
 - **Dashboard layout**: choose which widgets appear where on the [[Dashboard]], separately for solo and team sessions.
 - **Streamer mode**: replaces identifying values with black bars so you can demo or stream without exposing your setup. Toggle it from the crossed-out eye in the header, from here, or with `Ctrl/Cmd+Shift+.` — the header icon lights up while it is on. The shortcut is ignored while a text field or a code editor has focus, so it never fires mid-sentence. Stored in your browser like the theme, so it survives a reload and never travels to teammates in a project or shared config.
 
-  What it bars is your infrastructure and the engagement's configuration: the network graph's node labels and tooltips, proxy health, connection and listener config, project and operator names, callback tokens, probe IDs, payload URLs and domains, C2 addresses, the auth key on [[Generate]], automation token names and one-time secrets, the MCP endpoint, the SOCKS upstream host and user, a command automation's command line, and local file paths. It also covers **scope rules, noise filter patterns, and Match & Replace rules**. Those describe the target rather than your setup, but a scope list read off a stream tells a viewer exactly what you are engaged to test.
+  What it bars is your infrastructure and the engagement's configuration: the network graph's node labels and tooltips, proxy health, connection and listener config, project and operator names, callback tokens, probe IDs, payload URLs and domains, C2 addresses and the pasted Sliver operator config, the connected Sliver session and Mythic callback names, the auth key on [[Generate]], automation token names and one-time secrets, the principal column in the Automation Activity log, the MCP endpoint, the SOCKS upstream host and user, a command automation's command line, and local file paths. It also covers **scope rules, noise filter patterns, and Match & Replace rules**. Those describe the target rather than your setup, but a scope list read off a stream tells a viewer exactly what you are engaged to test.
 
   Captured traffic is **not** covered: [[History]], [[Map]], [[Detect]], the raw request and response viewers, rendered responses, and plugin tabs keep their real values. Redaction is applied when a value is drawn on screen, so it guards against screen capture and shoulder-surfing, not storage — the API, saved projects, and [[Dead-Drop]] exports are unchanged, and a Copy button still puts the real value on your clipboard. That last point matters for a one-time secret such as a new automation token: you can copy it while it is barred, but you cannot read it. A value is barred as it is drawn, so a toast or an error message already on screen when you flip the switch keeps its real text — turn streamer mode on before you start sharing, not after.
 
@@ -176,17 +176,25 @@ See [[Plugins]] for the plugin types, how to build one, and what a plugin can re
 
 ## Automation
 
-The **Automation** category issues capability tokens, runs Joro's MCP server, and holds the automations you have installed. It has five sub-tabs:
+The **Automation** category issues capability tokens, runs Joro's MCP server, and holds the automations you have installed. It has three sub-tabs — what is installed and what wakes it, how the surface is configured and who may reach it, and what has happened:
 
-- **Tokens** — the **MCP server** card with its **Enabled** toggle and **Port**, plus the token table and its editor.
-- **Automations** — installed automations and the editor that writes them, of either kind: a JavaScript script or a local command. See [[Scripting]].
-- **Lenses** — the automations that render a tab beside Raw and Render, with the label, half and order you want them in.
-- **Settings** — the **Run budget**: four cards covering what a script run gets (**Per run**), what this machine allows scripts (**This Joro**), and the same pair for command automations (**Per command run**, **This Joro (commands)**). Each field shows Joro's default, the most a run may ask for, and any figure you cannot exceed.
+- **Scripting** — everything you author, in one left rail. **Automations** (of either kind: a JavaScript script or a local command), **Lenses** (the automations that render a tab beside Raw and Render), **Triggers** (the custom ones you build), and a collapsed **Built-in events** group listing Joro's own. Selecting a row opens it in the editor beside the rail; **New ▾** offers `Script`, `Lens`, `Local command` and `Trigger`. See [[Scripting]].
+- **Settings** — the **MCP server** card with its **Enabled** toggle and **Port**, the token table and its editor, and the **Run budget**: four cards covering what a script run gets (**Per run**), what this machine allows scripts (**This Joro**), and the same pair for command automations (**Per command run**, **This Joro (commands)**). Each budget field shows Joro's default, the most a run may ask for, and any figure you cannot exceed.
 - **Activity** — every capability call, and beneath it the log of script runs.
 
-The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json` and installed automations under `~/.joro/automations/`, neither of them in a config.
+The server is off by default, binds loopback only, and refuses to start until a token exists. Tokens are stored in `~/.joro/automation.json`, installed automations under `~/.joro/automations/`, and custom triggers in `~/.joro/triggers.json` — none of them in a config, because a config is published to teammates.
 
-Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The Automations and Lenses sub-tabs additionally require at least one of `--automation-scripting` or `--automation-commands`, and name both when neither is present — with only `--automation-commands` you get a working editor, list and run log, and the **Kind** dropdown simply refuses the script half. The two command cards on **Settings** are marked *not enabled* until Joro is started with `--automation-commands`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit, and [[Scripting]] for the two kinds of automation and every budget field.
+Automation is proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-automation`. The **Scripting** sub-tab additionally requires at least one of `--automation-scripting` or `--automation-commands`, and names both when neither is present — with only `--automation-commands` you get a working editor, list and run log, and the **Kind** dropdown simply refuses the script half. The two command cards on **Settings** are marked *not enabled* until Joro is started with `--automation-commands`. See [[Automation]] for the capability catalog, the token profiles, and what a grant does and does not permit, and [[Scripting]] for the two kinds of automation and every budget field.
+
+Custom triggers are the exception: they are served whether or not any automation flag is set, which is what lets a webhook be filtered on a Joro started with none of them.
+
+## Webhooks
+
+The **Webhooks** category holds the outbound endpoints Joro posts to when something happens — a finding, a response matching a filter, a campaign finishing, an automation completing. A rail of configured endpoints sits beside the one being edited.
+
+It watches the same triggers an automation does, so a filter built under **Automation** → **Scripting** decides both. It needs none of the automation flags: an engagement that wants a finding in a team channel does not have to arm an agent to get one.
+
+Endpoints and their secrets live in `~/.joro/webhooks.json`, mode `0600`, never in a config. Secrets are never returned to the browser, and a stored one is kept when the field comes back empty. Proxy mode only, and the whole category collapses to a notice when Joro was launched with `--no-webhooks`. See [[Webhooks]].
 
 ## Configurations
 

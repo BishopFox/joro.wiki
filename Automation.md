@@ -240,6 +240,19 @@ Enabling or disabling these three features outright is yours alone, and so is fo
 
 Rescanning is purely additive: findings dedupe by identity, your existing triage is preserved, and nothing is deleted. Rule edits land in your [[Detect]] tab live. Be aware that a disabled rule and an absent finding look identical from `findings_list`.
 
+### Webhooks
+
+| Tool | What it does | Flags |
+|---|---|---|
+| `webhook_list` | Lists the endpoints you opened to automation, by id and name. **Never returns a destination.** | |
+| `webhook_fire` | Sends a notification through one of them, named by id. | changes Joro |
+
+These are not privileged and need no automation flag — only `--no-webhooks` removes them. They sit between detection and execution in the grant picker rather than among the reads, because this is the one class whose bytes leave the engagement entirely.
+
+**An agent chooses among your endpoints and never chooses where.** The URL, the headers and any credential are yours; the body is your template, and the agent's message fills the one slot reserved for it. An endpoint you did not tick **Let automations fire this** on cannot be fired and cannot be told apart from one that does not exist — the refusal is worded identically, so a script cannot enumerate what you have configured.
+
+Neither scope nor the token's host whitelist applies. Both describe web targets, and this is your own notification channel. Firing is rate limited to 10 per minute **per principal**, so a long-lived token shares one budget across every call it makes. Activity records the webhook's id and the status, never the payload. See [[Webhooks]].
+
 ### Command execution and C2
 
 These are **remote** execution capabilities: a command run on a target host through a web shell Joro deployed there, and commands issued to your C2 server. For running a command on **your own machine**, see [[Scripting#local-commands]] — a separate feature, not a capability, and no token can reach it.
@@ -276,9 +289,11 @@ It exists because an agent sweeping fifty object IDs otherwise spends fifty roun
 
 `script_invoke` never runs a command automation, whatever it holds. See [[Scripting#local-commands]].
 
-**`script_install` adds durability, not execution authority.** What it writes arrives **disabled**: the triggers it declares are a request rather than an arming, `script_invoke` refuses it until you enable it, and only you can change that. An id that already exists is refused rather than overwritten, the source is compiled before it is stored so a syntax error never lands on disk, and no agent can read any installed automation's source back — including its own. An agent may hold at most 32 packages of its own. It cannot install a command automation.
+**`script_install` adds durability, not execution authority.** What it writes arrives **disabled**: the triggers it declares are a request rather than an arming, `script_invoke` refuses it until you enable it, and only you can change that.
 
-**`script_replace` is a separate grant**, so you can permit storing something new without permitting rewrites. It works only on an automation you do **not** currently have enabled, and requires the `sourceHash` from `script_list` — a stale hash is refused rather than clobbering a revision the agent never saw. The replacement stays disabled. Note how wide the rest of it is: any *disabled* automation can be replaced, including one you wrote yourself and left switched off.
+**An agent declares bare trigger names and nothing more.** It picks from `manual`, `request.selected`, `detect.finding`, `fuzzer.complete`, `automation.completed` and `request.captured`; it cannot attach conditions to any of them. The filters that narrow an event are yours, written in **Settings** → **Automation** → **Scripting**, and a package installed this way lands disabled anyway — there is nothing an agent could usefully filter before you have read it. It also cannot submit a **graph**: the canvas is your working document, and a caller supplying one would be submitting a second description of code it is already submitting. The two could disagree, and the `.js` is what runs. See [[Scripting#visual-scripting]]. An id that already exists is refused rather than overwritten, the source is compiled before it is stored so a syntax error never lands on disk, and no agent can read any installed automation's source back — including its own. An agent may hold at most 32 packages of its own. It cannot install a command automation.
+
+**`script_replace` is a separate grant**, so you can permit storing something new without permitting rewrites. It works only on an automation you do **not** currently have enabled, and requires the `sourceHash` from `script_list` — a stale hash is refused rather than clobbering a revision the agent never saw. The replacement stays disabled. Note how wide the rest of it is: any *disabled* automation can be replaced, including one you wrote yourself and left switched off. If the automation was built on the canvas, replacing its source **drops the canvas with it** — the manifest an agent submits carries no graph, and what remains is the code.
 
 ## Profiles
 
@@ -290,7 +305,7 @@ A profile fills in a grant list and the token shape it expects. Pick one, then e
 | **Active tester** | 28 | yes | yes | no | 120/min · 4 |
 | **Triage analyst** | 21 | yes | no | no | 120/min · 2 |
 | **Engagement setup** | 16 | no | no | no | 60/min · 2 |
-| **Full operator** | 43 | no | yes | yes | 120/min · 4 |
+| **Full operator** | 45 | no | yes | yes | 120/min · 4 |
 
 **Triage analyst** also clears away its own entries and dismissed noise, so it carries `findings_delete` and `notes_delete` alongside the writes.
 
@@ -299,7 +314,7 @@ A profile fills in a grant list and the token shape it expects. Pick one, then e
 Two profiles are shaped by constraints worth knowing:
 
 - **Engagement setup** ships the scope writes, so it has to run with the scope requirement off. Because a scope-exempt token's reads are bounded by nothing, it is the one profile that is not built on the read-only base — it is configuration-only and reads no captured traffic at all. It cannot list hosts, so name the ones you want scoped.
-- **Full operator** is every capability except the privileged ones, with scope enforcement off so its scope grants work. That means it can reach any host. Issue it for an agent you are watching. Because it is built from the registry rather than a fixed list, a launch flag never widens it: execution, C2 and scripting stay out of it whether or not their flags are set.
+- **Full operator** is every capability except the privileged ones, with scope enforcement off so its scope grants work. That means it can reach any host, and — since the webhook capabilities are not privileged — that it can fire any endpoint you opened to automation. Issue it for an agent you are watching. Because it is built from the registry rather than a fixed list, a launch flag never widens it: execution, C2 and scripting stay out of it whether or not their flags are set. It is also the one profile a new capability class grows on its own, which is why the count moved when webhooks arrived.
 
 ## Scope, host whitelist, and credentials
 
@@ -345,14 +360,15 @@ Finally, the honest framing: **capability tokens are a leash on the agent, not a
 
 ## Launch flags
 
-All four are set at launch and cannot be changed from the UI, so none can come on without a restart. See [[Configuration]].
+All five are set at launch and cannot be changed from the UI, so none can come on without a restart. See [[Configuration]].
 
 - `--no-automation` removes the feature entirely: no routes, no token file, no second port. The page then shows only that automation is disabled for this run.
 - `--automation-privileged` makes the execution and C2 capabilities *grantable*. Without it they cannot be listed, granted or invoked, and a grant stored from a previous run is inert.
 - `--automation-scripting` does the same for the five script capabilities. See [[Scripting]].
 - `--automation-commands` allows installed **command** automations to run a local operating-system command, on a trigger or as a lens. It grants nothing to a token: no capability sits behind it, and it is reachable only from automations you installed yourself. See [[Scripting#local-commands]].
+- `--no-webhooks` removes outbound webhooks, and with them `webhook_list` and `webhook_fire`. It is the odd one out here: webhooks are on by default and need none of the automation flags, so this is the only flag in the list that takes something away rather than offering it. See [[Webhooks]].
 
-The last three are separate axes on purpose: web shell execution and C2 are one decision, handing an agent a scripting sandbox is another, and letting your own automations run local tools is a third. Take any without the others.
+The middle three are separate axes on purpose: web shell execution and C2 are one decision, handing an agent a scripting sandbox is another, and letting your own automations run local tools is a third. Take any without the others.
 
 ## Related
 
